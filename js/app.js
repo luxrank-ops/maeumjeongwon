@@ -901,6 +901,9 @@
   window.MJ_STORE = {
     counsel: function () { return Array.isArray(S.counsel) ? S.counsel : []; },
     setCounsel: function (v) { S.counsel = Array.isArray(v) ? v : []; },
+    journal: function () { return Array.isArray(S.journal) ? S.journal : []; },
+    visits: function () { return Array.isArray(S.visits) ? S.visits : []; },
+    plus: function () { return isPlus(); },
     save: function () { save(); },
     broken: function () { return storageBroken; },
     heal: function () { storageBroken = false; }
@@ -944,7 +947,9 @@
      #/report 는 NEEDS.report 로 그 모듈을 먼저 받으므로, 여기서 없는 경우는 '받지 못한' 경우뿐이다. */
   function counselSection() {
     if (window.MJ_REPORT && window.MJ_REPORT.counsel) {
-      try { return window.MJ_REPORT.counsel(); } catch (e) { /* 아래 안내로 떨어진다 */ }
+      try {
+        return window.MJ_REPORT.counsel() + (window.MJ_REPORT.notebookCard ? window.MJ_REPORT.notebookCard() : '');
+      } catch (e) { /* 아래 안내로 떨어진다 */ }
     }
     return `<section class="card" role="status"><h2 style="margin-top:0">마음 사경 리포트를 불러오지 못했어요</h2>
       <p class="sub" style="margin:0">연결이 잠깐 끊겼거나 예전 화면이 남아 있을 수 있어요. 순례 기록은 그대로 볼 수 있어요.</p>
@@ -1698,6 +1703,8 @@
     <section class="card"><h2>관람 가이드 · 예절</h2><p>💡 ${esc(t.tip)}</p><ul style="padding-left:18px;margin:6px 0">${ETIQUETTE.map(e => `<li>${e}</li>`).join('')}</ul></section>
     <section class="card temple-tool-card"><div class="section-heading"><div><span class="section-kicker">${ic('list')} 더 둘러보기</span><h2>방문 도구</h2></div></div>
       <ul class="tool-list temple-tools">
+        <li><button data-act="docent-overview" data-id="${t.id}">${ic('headphones')}<span><b>2인 대화 오디오 브리핑</b><span class="sub">두 화자의 대화로 듣는 핵심 안내</span></span><span class="tail">${isPlus() ? '듣기' : '미리듣기'}${ic('chevron')}</span></button></li>
+        <li><button data-act="temple-study" data-id="${t.id}">${ic('book')}<span><b>마인드맵 & 3분 브리핑</b><span class="sub">연혁·문화재·전해지는 이야기·방문 FAQ</span></span><span class="tail">${ic('chevron')}</span></button></li>
         <li><button data-act="docent-temple" data-id="${t.id}">${ic('headphones')}<span><b>오디오 도슨트</b><span class="sub">걸으면서 이야기를 귀로</span></span><span class="tail">듣기${ic('chevron')}</span></button></li>
         <li><button data-act="ai-counsel" data-id="${t.id}">${ic('sparkle')}<span><b>AI 맞춤 참배 안내</b><span class="sub">예절·동선·궁금한 것을 물으면 자료로 답해요</span></span><span class="tail">${ic('chevron')}</span></button></li>
         <li><a href="#/journal/new/${t.id}">${ic('pencil')}<span><b>수첩에 남기기</b><span class="sub">날씨·다짐·사진 (이 기기에만)</span></span><span class="tail">${ic('chevron')}</span></a></li>
@@ -2510,6 +2517,7 @@
     if (r === 'missions') { mapObj = initMap(null, 'pmap', true); }
     if (r === 'planner' && a === 'view') { const tr = (S.trips || []).find(x => x.id === b); if (tr) withPlanner(m => { mapObj = m.initPlanMap(tr.stops); }); }
     if (r === 'explore') bindExplore();
+    if (r === 'report' && window.MJ_REPORT && window.MJ_REPORT.bindNotebook) window.MJ_REPORT.bindNotebook($view);
     if (r === 'journal' && a === 'new') bindJournalForm();
     if (r === 'planner' && a === 'new') { const m = plannerMod(); if (m) m.bindPlannerForm(); }
     else { const m = plannerMod(); if (m) m.state.refreshTempleOptions = null; }
@@ -3063,6 +3071,14 @@
       const v = visited();
       const mTitles = MISSIONS.filter(m => m.ids && missionProgress(m).done >= missionProgress(m).total).map(m => m.name);
       withFeatures(features => features.Certificate.openModal('마음여행자', v.size, beads(), mTitles));
+    }
+    else if (act === 'docent-overview') {
+      const t = resolveTemple(el.dataset.id);
+      if (t) withFeatures(features => features.Docent.openAudioOverview(t, isPlus()));
+    }
+    else if (act === 'temple-study') {
+      const t = resolveTemple(el.dataset.id);
+      if (t) withFeatures(features => features.NotebookStudio.openTempleStudy(t));
     }
     else if (act === 'docent-temple') {
       const t = resolveTemple(el.dataset.id);

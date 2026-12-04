@@ -10,7 +10,7 @@ import { createAccounts } from '../server/auth.js';
 import { createBoard, CATEGORIES } from '../server/board.js';
 import { publicStory, fullStory, templeExtras } from '../server/content/project.js';
 import { findTemple, listStories, findStory, listSoon, listTraditional, findTraditionalByNo } from './content.js';
-import { generateCounsel, getAiConfig } from './ai.js';
+import { generateCounsel, generateDocentDialogue, generateNotebookReport, parsePlanIntent, getAiConfig } from './ai.js';
 import { createD1Adapter, ensureSchema } from './db.js';
 import { Store } from './store.js';
 import { parseCallback, verifySignature, fetchAdMobKey } from './ssv.js';
@@ -267,10 +267,48 @@ export async function handleApi(request, env, ctx, url) {
   if (path === '/api/ai/counsel' && method === 'POST') {
     try {
       const body = await readJson(request);
-      const result = await generateCounsel(env, { prompt: body.prompt, mood: body.mood, templeId: body.templeId });
+      const result = await generateCounsel(env, {
+        prompt: body.prompt,
+        mood: body.mood,
+        templeId: body.templeId,
+        history: body.history,
+        includeNotes: body.includeNotes,
+        notes: body.notes
+      });
       return json(result);
     } catch (err) {
       return json({ ok: false, error: 'ai_error', message: err.message || 'AI 응답 생성 중 오류가 발생했습니다.' }, 500);
+    }
+  }
+
+  if (path === '/api/ai/docent' && method === 'POST') {
+    try {
+      const body = await readJson(request);
+      const result = await generateDocentDialogue(env, { templeId: body.templeId, storyId: body.storyId });
+      return json(result);
+    } catch (err) {
+      return json({ ok: false, error: 'ai_error', message: err.message || '오디오 브리핑 생성 중 오류가 발생했습니다.' }, 500);
+    }
+  }
+
+  if (path === '/api/ai/notebook-report' && method === 'POST') {
+    try {
+      const body = await readJson(request);
+      if (!body.consent) return json({ ok: false, error: 'consent_required', message: '분석 동의가 필요합니다.' }, 400);
+      const result = await generateNotebookReport(env, { counsel: body.counsel, journal: body.journal, visits: body.visits });
+      return json(result);
+    } catch (err) {
+      return json({ ok: false, error: 'ai_error', message: err.message || '노트북 리포트 생성 중 오류가 발생했습니다.' }, 500);
+    }
+  }
+
+  if (path === '/api/ai/plan-intent' && method === 'POST') {
+    try {
+      const body = await readJson(request);
+      const result = await parsePlanIntent(env, { text: body.text });
+      return json(result);
+    } catch (err) {
+      return json({ ok: false, error: 'ai_error', message: err.message || '여행 조건 해석 중 오류가 발생했습니다.' }, 500);
     }
   }
 

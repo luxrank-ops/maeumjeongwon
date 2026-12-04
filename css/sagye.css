@@ -208,6 +208,46 @@
   .report-bento>[data-span=wide]{grid-column:1/-1}
 }
 
+/* ---------- ⑳ 노트북 확장 (인용 · 멀티턴 · 2인 오디오 브리핑 · 마인드맵 · 옵트인 리포트) ---------- */
+.sagye-scope{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s2) 0}
+.sagye-scope .chip{font-size:.82em;min-height:36px;padding:4px 10px}
+.sagye-scope .chip[aria-pressed=true]{background:var(--pine-soft);border-color:var(--pine);color:var(--pine-ink);font-weight:700}
+.sagye-cites{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s2) 0}
+.sagye-cite{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;
+  border:1px solid var(--border-1);background:var(--surface-3);color:var(--text-2);font-family:var(--font-ui);
+  font-size:.78em;text-decoration:none}
+.sagye-cite:hover{border-color:var(--pine-line);color:var(--pine-ink)}
+.sagye-verify{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--pine-soft);
+  color:var(--pine-ink);font-family:var(--font-ui);font-size:.76em;font-weight:700;margin-left:6px}
+.sagye-followups{display:flex;flex-wrap:wrap;gap:6px;margin:var(--s2) 0 var(--s3)}
+.sagye-follow{padding:7px 12px;border-radius:12px;border:1px dashed var(--pine-line);
+  background:var(--surface-1);color:var(--text-2);font-family:var(--font-ui);font-size:.82em;text-align:left}
+.sagye-follow:hover{background:var(--pine-soft);color:var(--pine-ink)}
+
+/* 2인 대화 오디오 브리핑 */
+.docent-turns{display:grid;gap:8px;max-height:44vh;overflow:auto;margin:var(--s3) 0;padding-right:4px}
+.docent-turn{padding:10px 12px;border-radius:12px;border:1px solid var(--border-1);background:var(--surface-2);transition:border-color .15s}
+.docent-turn.active{border-color:var(--pine);background:var(--pine-soft)}
+.docent-turn.locked{opacity:.58;filter:blur(1.5px);user-select:none}
+.docent-speaker{font-size:.78em;font-weight:700;color:var(--pine-ink);margin-bottom:4px}
+.docent-speaker.guest{color:var(--gold)}
+
+/* 사찰 마인드맵 & 3분 브리핑 FAQ */
+.study-svg{width:100%;height:auto;display:block;border-radius:14px;background:var(--surface-2);border:1px solid var(--border-1)}
+.study-node{cursor:pointer}
+.study-node rect{fill:var(--surface-3);stroke:var(--border-1);stroke-width:1.2}
+.study-node.active rect{fill:var(--pine-soft);stroke:var(--pine);stroke-width:1.8}
+.study-node text{font-family:var(--font-ui);font-size:11px;fill:var(--text-1);text-anchor:middle}
+.study-faq details{border:1px solid var(--border-1);border-radius:12px;padding:10px 12px;background:var(--surface-2);margin-bottom:8px}
+.study-faq summary{font-weight:700;cursor:pointer;list-style:none}
+
+/* 옵트인 개인 순례 노트북 브리핑 */
+.nb-report-card{margin-top:var(--s3)}
+.nb-consent{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--border-1);background:var(--surface-2);font-size:.88em;margin:var(--s2) 0}
+.nb-consent input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}
+.nb-summary{padding:12px 14px;border-radius:12px;border-left:3px solid var(--pine);background:var(--pine-soft);margin:var(--s2) 0}
+
 /* 스크롤 주도형 — 차트 선은 화면에 들어올 때 붓이 지나가듯 그려지고,
    카드는 스크롤 깊이에 따라 아래에서 앉는다. 지원하지 않는 브라우저는 그냥 '완성된 화면'. */
 @supports (animation-timeline:view()){

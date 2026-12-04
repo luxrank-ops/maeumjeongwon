@@ -333,6 +333,8 @@
     let recoSeed = 0;
     let recoAvoid = [];       // '다른 코스 추천'에서 앞서 보여 준 사찰을 다시 담지 않도록 누적
     let recoResult = null;
+    let recoNlText = '';
+    let recoNlNote = '';
     let refreshTempleOptions = null;  // 사찰 추가 상자의 검색 실행기 (bindPlannerForm에서 연결)
 
     function parseDurationMin(str) {
@@ -458,6 +460,8 @@
       draftCleared = true;
       recoResult = null;   // 추천 결과 상자도 함께 비운다 (조건은 기억)
       recoAvoid = [];
+      recoNlText = '';
+      recoNlNote = '';
     }
 
     // 지울 내용이 없으면 초기화 버튼을 비활성 상태로 둔다
@@ -759,8 +763,13 @@
           <p class="step-hint">동행 스타일은 7가지라 목록(드롭다운)으로, 기간·이동 수단은 5개 이하라 펼쳐 두었어요.</p>
 
           <section class="card reco-panel panel-soft" style="margin-top:12px">
-            <div class="row between"><b>🔎 추천 계획 검색</b><span class="sub">지역·테마를 고르고 실행하세요</span></div>
+            <div class="row between"><b>🔎 추천 계획 검색</b><span class="sub">지역·테마 또는 자연어로 요청하세요</span></div>
             <p class="sub" style="margin:4px 0 0">기간·이동 수단·동행 스타일까지 함께 반영해 사찰과 동선을 골라 드려요.</p>
+            <div class="row" style="margin-top:8px;gap:6px">
+              <input id="recoNlInput" placeholder="예: 부모님과 1박 2일, 숲길 좋고 평탄한 사찰" value="${esc(recoNlText)}" style="flex:1" />
+              <button type="button" class="btn ghost small" id="recoNlBtn">🪄 말로 조건 맞추기</button>
+            </div>
+            ${recoNlNote ? `<p class="sub" id="recoNlNote" style="margin:6px 0 0;color:var(--pine-ink)">${esc(recoNlNote)}</p>` : '<p class="sub" id="recoNlNote" style="margin:6px 0 0" hidden></p>'}
             <div class="grid2" style="margin-top:8px">
               <div><label>지역</label><select id="recoRegion">${recoSidoOptions()}</select></div>
               <div><label>테마</label><select id="recoTheme">${recoThemeOptions()}</select></div>
@@ -922,6 +931,50 @@
         updateOptions();
       }
       if (!f) return;
+      const nlInput = document.getElementById('recoNlInput');
+      const nlBtn = document.getElementById('recoNlBtn');
+      if (nlInput) nlInput.addEventListener('input', () => { recoNlText = nlInput.value; });
+      if (nlBtn && !nlBtn.dataset.bound) {
+        nlBtn.dataset.bound = '1';
+        nlBtn.addEventListener('click', async () => {
+          const text = (nlInput && nlInput.value || '').trim();
+          if (!text) { toast('원하는 여행 분위기를 한 줄 적어 주세요.'); if (nlInput) nlInput.focus(); return; }
+          recoNlText = text;
+          nlBtn.disabled = true;
+          nlBtn.setAttribute('aria-busy', 'true');
+          try {
+            const endpoint = ((root.MJ_CONFIG && root.MJ_CONFIG.apiBase) || '') + '/api/ai/plan-intent';
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text })
+            });
+            const data = res.ok ? await res.json() : null;
+            if (!data || !data.intent) throw new Error('fallback');
+            const it = data.intent;
+            recoSido = it.region || '';
+            recoTheme = it.theme || '';
+            draftForm.days = it.days || draftForm.days;
+            draftForm.transport = it.transport || draftForm.transport;
+            draftForm.companion = it.companion || draftForm.companion;
+            recoNlNote = (data.paceNote || '요청하신 조건에 맞춰 지역·테마·일정 옵션을 맞췄어요.');
+          } catch (_) {
+            const ql = text.toLowerCase();
+            recoSido = ['서울', '경기', '인천', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '대구', '부산', '제주'].find(r => ql.includes(r)) || '';
+            recoTheme = /바다|일출/.test(ql) ? 'sea' : /단풍|가을/.test(ql) ? 'autumn' : /기도|소원/.test(ql) ? 'prayer' : /풍수|명당/.test(ql) ? 'fengshui' : /부모님|가족/.test(ql) ? 'family' : /대중교통|뚜벅/.test(ql) ? 'city' : /조용|숲|명상|힐링/.test(ql) ? 'quiet' : '';
+            if (/1박/.test(ql)) draftForm.days = '1박 2일';
+            else if (/2박/.test(ql)) draftForm.days = '2박 3일';
+            if (/대중교통|버스|전철/.test(ql)) draftForm.transport = '대중교통';
+            if (/부모님|가족/.test(ql)) draftForm.companion = '가족·부모님과';
+            recoNlNote = '오프라인 조건 해석으로 맞춤 코스를 바로 골랐어요.';
+          } finally {
+            nlBtn.disabled = false;
+            nlBtn.setAttribute('aria-busy', 'false');
+          }
+          render();
+          runRecommendation(false);
+        });
+      }
       // 사찰 추가·삭제로 화면을 다시 그려도 입력하던 값은 초안에 남고, 추천 조건도 기억한다
       f.addEventListener('input', e => { captureDraftField(e); syncDraftResetButtons(); });
       f.addEventListener('change', e => {
