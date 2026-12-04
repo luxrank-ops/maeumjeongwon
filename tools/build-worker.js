@@ -44,13 +44,16 @@ function buildContent() {
   const { listTemples } = require('../server/content/temples');
   const { listStories, listSoon } = require('../server/content/stories');
   const { loadTraditionalTemples } = require('../server/content/traditional');
+  const { getFengshuiData, getPrayerData } = require('../server/content/corpus');
 
   const payload = {
     generatedAt: new Date().toISOString(),
     temples: listTemples(),
     stories: listStories(),
     soon: listSoon(),
-    traditional: loadTraditionalTemples()
+    traditional: loadTraditionalTemples(),
+    fengshui: getFengshuiData(),
+    prayer: getPrayerData()
   };
 
   fs.mkdirSync(path.dirname(OUT_JSON), { recursive: true });

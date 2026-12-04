@@ -358,12 +358,114 @@
     ]);
   }
 
+  function sanitizeClientPII(text) {
+    return String(text || '')
+      .replace(/\b01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}\b/g, '[연락처]')
+      .replace(/\b\d{6}[-\s]?[1-4]\d{6}\b/g, '[식별번호]')
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[이메일]');
+  }
+
+  function notebookCard() {
+    const s = store();
+    const cCount = s ? s.counsel().filter(x => x && x.prompt).length : 0;
+    const jCount = s && s.journal ? s.journal().filter(x => x && !x.sample).length : 0;
+    const vCount = s && s.visits ? s.visits().filter(x => x && !x.sample).length : 0;
+    return `<section class="card nb-report-card" id="nbReportCard">
+      <div class="row between"><h2 style="margin:0">내 순례 노트북 AI 브리핑</h2><span class="tag">옵트인</span></div>
+      <p class="sub" style="margin:4px 0 0">사경(${cCount}장) · 수첩(${jCount}편) · 방문(${vCount}회)을 한눈에 엮어 성찰 질문과 다음 걸음을 정리해 드려요.</p>
+      <div class="sagye-scope" style="margin-top:8px">
+        <label class="chip"><input type="checkbox" id="nbSrcCounsel" checked style="margin-right:4px">사경 ${cCount}장</label>
+        <label class="chip"><input type="checkbox" id="nbSrcJournal" checked style="margin-right:4px">수첩 ${jCount}편</label>
+        <label class="chip"><input type="checkbox" id="nbSrcVisits" checked style="margin-right:4px">방문 ${vCount}회</label>
+      </div>
+      <label class="nb-consent">
+        <input type="checkbox" id="nbConsentCheck">
+        <span><b>선택 동의:</b> 선택한 기록에서 연락처·이메일을 자동 마스킹한 뒤, 이 브리핑을 만드는 데 1회만 사용하는 것에 동의합니다. (체크 전에는 서버로 보내지 않아요)</span>
+      </label>
+      <button type="button" class="btn block" id="nbRunBtn">노트북 종합 브리핑 만들기</button>
+      <div id="nbResultBox" aria-live="polite" style="margin-top:8px"></div>
+    </section>`;
+  }
+
+  function renderNotebookResult(box, data) {
+    if (!box || !data) return;
+    const qs = Array.isArray(data.reflectionQuestions) ? data.reflectionQuestions : [];
+    const nexts = Array.isArray(data.suggestedNextTemples) ? data.suggestedNextTemples : [];
+    const themes = Array.isArray(data.themes) ? data.themes : [];
+    box.innerHTML = `<div class="nb-summary">
+      <b>${esc(data.headline || '내 순례 노트북 요약')}</b>
+      <p style="margin:6px 0 0">${esc(data.journeySummary || '')}</p>
+      ${themes.length ? `<div class="row wrap" style="margin-top:6px;gap:4px">${themes.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>` : ''}
+    </div>
+    ${qs.length ? `<div style="margin-top:8px"><b style="font-size:.9em">마음에 던지는 질문</b><ul style="margin:4px 0 0;padding-left:18px">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
+    ${nexts.length ? `<div style="margin-top:8px"><b style="font-size:.9em">이어 걸어 볼 만한 도량</b><div class="tlist" style="margin-top:4px">${nexts.map(n => `<a class="titem" href="#/temple/${esc(n.id)}"><div class="meta"><b>${esc(n.name)}</b><div class="sub">${esc(n.reason || '')}</div></div></a>`).join('')}</div></div>` : ''}
+    <p class="sub" style="font-size:.78em;margin:8px 0 0">${esc(data.disclaimer || '')}</p>`;
+  }
+
+  function bindNotebook(container) {
+    const rootEl = container || document;
+    const btn = rootEl.querySelector ? rootEl.querySelector('#nbRunBtn') : document.getElementById('nbRunBtn');
+    const chk = rootEl.querySelector ? rootEl.querySelector('#nbConsentCheck') : document.getElementById('nbConsentCheck');
+    const box = rootEl.querySelector ? rootEl.querySelector('#nbResultBox') : document.getElementById('nbResultBox');
+    if (!btn || !chk || !box || btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+
+    btn.addEventListener('click', async function () {
+      if (!chk.checked) {
+        box.innerHTML = `<p class="sub" style="color:var(--pine-ink)">먼저 위의 선택 동의 칸에 체크해 주세요. 동의 전에는 기록을 보내지 않아요.</p>`;
+        chk.focus();
+        return;
+      }
+      const s = store();
+      const useC = document.getElementById('nbSrcCounsel')?.checked;
+      const useJ = document.getElementById('nbSrcJournal')?.checked;
+      const useV = document.getElementById('nbSrcVisits')?.checked;
+      const counselPayload = useC && s ? s.counsel().slice(-15).map(c => ({ at: c.at, mood: c.mood, kw: c.kw, prompt: sanitizeClientPII(c.prompt) })) : [];
+      const journalPayload = useJ && s && s.journal ? s.journal().filter(j => !j.sample).slice(-15).map(j => ({ tid: j.tid, date: j.date, note: sanitizeClientPII(j.note || j.text || '') })) : [];
+      const visitsPayload = useV && s && s.visits ? s.visits().filter(v => !v.sample).slice(-20).map(v => ({ tid: v.tid, date: v.date })) : [];
+
+      if (!counselPayload.length && !journalPayload.length && !visitsPayload.length) {
+        box.innerHTML = `<p class="sub">선택한 기록이 아직 없어요. 사경 한 장이나 수첩 메모를 먼저 남겨 보세요.</p>`;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      box.innerHTML = `<p class="sub">선택한 기록을 엮어 브리핑을 정리하고 있어요…</p>`;
+      try {
+        const endpoint = ((root.MJ_CONFIG && root.MJ_CONFIG.apiBase) || '') + '/api/ai/notebook-report';
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ consent: true, counsel: counselPayload, journal: journalPayload, visits: visitsPayload })
+        });
+        if (!res.ok) throw new Error('network');
+        const data = await res.json();
+        renderNotebookResult(box, data);
+      } catch (e) {
+        renderNotebookResult(box, {
+          headline: `사경 ${counselPayload.length}장 · 수첩 ${journalPayload.length}편 · 방문 ${visitsPayload.length}회 기록`,
+          themes: topKeywords(counselPayload, 3).map(x => x.keyword),
+          journeySummary: '지금은 오프라인이거나 서버 연결 전이라, 기기 안의 기록만으로 요약을 정리했어요.',
+          reflectionQuestions: ['오늘 기록을 다시 보았을 때 가장 눈에 들어오는 낱말은 무엇인가요?'],
+          suggestedNextTemples: [],
+          disclaimer: '기기 내 기록 요약입니다.'
+        });
+      } finally {
+        btn.disabled = false;
+        btn.setAttribute('aria-busy', 'false');
+      }
+    });
+  }
+
   // 저장소를 이 모듈이 들고 있다 — 상담 시트(js/features.js)는 이 문으로만 기록을 남긴다
   root.MJ_COUNSEL = { add: add, list: list, health: health, reset: reset };
   drainQueue();
 
   root.MJ_REPORT = {
     counsel: function (state) { return counsel(state || demoState() || undefined); },
+    notebookCard: notebookCard,
+    bindNotebook: bindNotebook,
     keywordsOf: keywordsOf,
     scoreOf: scoreOf,
     buildReport: buildReport,

@@ -1087,6 +1087,142 @@
       audioPlaying = false;
       const bar = document.getElementById('audioBar');
       if (bar) bar.classList.add('hidden');
+    },
+
+    // 2인 대화형 오디오 브리핑 (Audio Overview 스타일)
+    openAudioOverview: async function (temple, isPlusFlag) {
+      const modal = document.getElementById('modal');
+      if (!modal || !temple) return;
+      try { if (root.MJ_LOADER && root.MJ_LOADER.ensure) root.MJ_LOADER.ensure(['sagye']).catch(() => {}); } catch (e) {}
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const plusOn = !!(isPlusFlag || (root.MJ_STORE && root.MJ_STORE.plus && root.MJ_STORE.plus()));
+
+      modal.innerHTML = `<div class="sheet sagye-sheet"><div class="row between"><div><span class="tag ok">Audio Overview</span><h2 style="margin:6px 0 0">${esc(temple.name)} 2인 대화 브리핑</h2></div><button class="btn ghost small" data-act="close">닫기</button></div><p class="sub">안내자 도윤 · 여행자 서연의 대본을 준비하고 있어요…</p></div>`;
+      modal.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+
+      let data = null;
+      try {
+        const ep = ((root.MJ_CONFIG && root.MJ_CONFIG.apiBase) || '') + '/api/ai/docent';
+        const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ templeId: temple.id }) });
+        if (res.ok) data = await res.json();
+      } catch (_) {}
+
+      if (!data || !Array.isArray(data.turns) || !data.turns.length) {
+        const p = temple.practical || {};
+        data = {
+          title: `${temple.name} 2인 대화 오디오 브리핑`,
+          summary: `${temple.name}의 창건 배경, 문화재, 전해지는 이야기와 방문 팁을 두 화자의 대화로 정리했어요.`,
+          turns: [
+            { speaker: '해설가 도윤', role: 'host', text: `안녕하세요, ${temple.sido} ${temple.sgg} ${temple.mountain || ''}에 자리한 ${temple.name} 오디오 브리핑입니다.` },
+            { speaker: '여행자 서연', role: 'guest', text: `${temple.name}에 가기 전에 꼭 보고 올 만한 점이 궁금해요.` },
+            { speaker: '해설가 도윤', role: 'host', text: `${temple.founded || '오랜 세월을 품은 도량'}으로 전해지며, ${(temple.treasures || []).slice(0, 2).join(', ') || '고즈넉한 전각'}이 대표적입니다.` },
+            { speaker: '여행자 서연', role: 'guest', text: `이곳에 전해지는 이야기도 들려주시겠어요?` },
+            { speaker: '해설가 도윤', role: 'host', text: temple.legend ? `‘${temple.legend.title}’이라는 전해지는 이야기가 있어요. ${temple.legend.text}` : `${temple.tip || '일주문을 지나 조용히 걸어 보시는 걸 권해요.'}` },
+            { speaker: '해설가 도윤', role: 'host', text: `개방시간은 ‘${p.hours || '확인 필요'}’, 주차는 ‘${p.parking || '확인 필요'}’입니다. 합장 반배로 조용히 참배해 보세요.` }
+          ],
+          disclaimer: '전설·풍수 이야기는 전해지는 이야기이며 효험을 보장하지 않습니다.'
+        };
+      }
+
+      const FREE_TURNS = 2;
+      const playableCount = plusOn ? data.turns.length : Math.min(FREE_TURNS, data.turns.length);
+      let idx = 0;
+      let playing = false;
+
+      function renderSheet() {
+        modal.innerHTML = `<div class="sheet sagye-sheet docent-sheet">
+          <div class="row between" style="align-items:flex-start">
+            <div><span class="tag ok">2인 대화 오디오 브리핑</span><h2 style="margin:6px 0 0">${esc(data.title || temple.name)}</h2></div>
+            <button class="btn ghost small" id="docentCloseBtn" data-act="close">닫기</button>
+          </div>
+          <p class="sub" style="margin:6px 0 0">${esc(data.summary || '')}</p>
+          <div class="docent-turns" id="docentTurnList">
+            ${data.turns.map((t, i) => {
+              const locked = !plusOn && i >= FREE_TURNS;
+              return `<div class="docent-turn${i === idx ? ' active' : ''}${locked ? ' locked' : ''}" data-turn="${i}">
+                <div class="docent-speaker ${t.role === 'guest' ? 'guest' : ''}">${esc(t.speaker)}</div>
+                <div>${locked ? '플러스에서 이어 듣기 · ' : ''}${esc(t.text)}</div>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="row wrap" style="gap:8px;justify-content:space-between;align-items:center">
+            <div class="row" style="gap:6px">
+              <button type="button" class="btn ghost small" id="docentPrevBtn">◀ 이전</button>
+              <button type="button" class="btn small" id="docentPlayBtn">${playing ? '⏹ 정지' : '▶ 대화 듣기'}</button>
+              <button type="button" class="btn ghost small" id="docentNextBtn">다음 ▶</button>
+              <button type="button" class="btn ghost small" id="docentSpeedBtn">${audioSpeed}x</button>
+            </div>
+            ${!plusOn && data.turns.length > FREE_TURNS ? `<a class="btn small" href="#/plus" data-act="close">플러스 전체 듣기</a>` : ''}
+          </div>
+          <p class="sub" style="font-size:.78em;margin:8px 0 0">${esc(data.disclaimer || '')}${!plusOn ? ' · 무료 미리보기는 처음 2턴까지 들을 수 있어요.' : ''}</p>
+        </div>`;
+
+        const listEl = document.getElementById('docentTurnList');
+        if (listEl) {
+          listEl.querySelectorAll('.docent-turn:not(.locked)').forEach(el => {
+            el.addEventListener('click', () => {
+              idx = Number(el.getAttribute('data-turn')) || 0;
+              speakCurrent(true);
+            });
+          });
+        }
+        document.getElementById('docentPlayBtn')?.addEventListener('click', () => {
+          if (playing) stopDialogue();
+          else speakCurrent(true);
+        });
+        document.getElementById('docentPrevBtn')?.addEventListener('click', () => {
+          idx = Math.max(0, idx - 1);
+          speakCurrent(playing);
+        });
+        document.getElementById('docentNextBtn')?.addEventListener('click', () => {
+          idx = Math.min(playableCount - 1, idx + 1);
+          speakCurrent(playing);
+        });
+        document.getElementById('docentSpeedBtn')?.addEventListener('click', () => {
+          audioSpeed = audioSpeed === 1.0 ? 1.2 : audioSpeed === 1.2 ? 0.8 : 1.0;
+          if (playing) speakCurrent(true);
+          else renderSheet();
+        });
+        document.getElementById('docentCloseBtn')?.addEventListener('click', stopDialogue);
+      }
+
+      function stopDialogue() {
+        playing = false;
+        Docent.stop();
+        renderSheet();
+      }
+
+      function speakCurrent(autoPlay) {
+        if (!autoPlay) { renderSheet(); return; }
+        if (!('speechSynthesis' in window)) {
+          if (root.MJ_TOAST) root.MJ_TOAST('이 브라우저는 음성 합성을 지원하지 않아 대본으로 읽어 보세요.');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        if (idx >= playableCount) { playing = false; renderSheet(); return; }
+        const turn = data.turns[idx];
+        const u = new SpeechSynthesisUtterance(turn.text);
+        u.lang = 'ko-KR';
+        u.rate = audioSpeed;
+        u.pitch = turn.role === 'guest' ? 1.12 : 0.94;
+        playing = true;
+        u.onend = () => {
+          if (!playing) return;
+          if (idx + 1 < playableCount) {
+            idx += 1;
+            speakCurrent(true);
+          } else {
+            playing = false;
+            renderSheet();
+          }
+        };
+        u.onerror = () => { playing = false; renderSheet(); };
+        renderSheet();
+        window.speechSynthesis.speak(u);
+      }
+
+      renderSheet();
     }
   };
 
@@ -1179,12 +1315,17 @@
         <div class="sheet sagye-sheet">
           <div class="row between" style="align-items:flex-start">
             <div>
-              <span class="tag ok">${cfg.tier}</span>
+              <span class="tag ok">${cfg.tier} · 노트북 도슨트</span>
               <h2 style="margin:6px 0 0">마음 사경</h2>
             </div>
             <button class="btn ghost small" data-act="close">닫기</button>
           </div>
-          <p class="sub" style="margin:6px 0 2px">${temple ? `<b>${temple.name}</b>의 전통·풍수·기도 이야기에 견주어 안내합니다.` : '지금 마음이나 소원을 한 줄 적으면, 경전 구절과 걸을 곳을 함께 앉혀 드립니다.'}</p>
+          <p class="sub" style="margin:6px 0 2px">${temple ? `<b>${temple.name}</b>의 전통·풍수·기도 이야기에 견주어 안내합니다.` : '지금 마음이나 소원을 한 줄 적으면, 검증된 도량 자료와 경전 구절을 출처와 함께 앉혀 드립니다.'}</p>
+          <div class="sagye-scope" role="group" aria-label="참고 소스 범위">
+            <button type="button" class="chip" id="scopeAllBtn" aria-pressed="${!temple}">전체 도량 자료</button>
+            ${temple ? `<button type="button" class="chip" id="scopeTempleBtn" aria-pressed="true">${temple.name} 집중</button>` : ''}
+            <button type="button" class="chip" id="scopeNotesBtn" aria-pressed="false">내 수첩 포함(옵트인)</button>
+          </div>
           <div class="sagye-quick">
             ${quickChips.map(q => `<button type="button" class="chip ai-quick-chip" data-q="${q}">${q}</button>`).join('')}
           </div>
@@ -1210,7 +1351,35 @@
       const clearBtn = document.getElementById('sagyeClear');
       const submitBtn = document.getElementById('aiCounselSubmitBtn');
       const paper = document.getElementById('sagyePaper');
+      const scopeAllBtn = document.getElementById('scopeAllBtn');
+      const scopeTempleBtn = document.getElementById('scopeTempleBtn');
+      const scopeNotesBtn = document.getElementById('scopeNotesBtn');
       let turn = 0;
+      let focusTempleId = temple ? temple.id : '';
+      let includeNotes = false;
+      const chatHistory = [];
+
+      if (scopeAllBtn) {
+        scopeAllBtn.addEventListener('click', () => {
+          focusTempleId = '';
+          scopeAllBtn.setAttribute('aria-pressed', 'true');
+          if (scopeTempleBtn) scopeTempleBtn.setAttribute('aria-pressed', 'false');
+        });
+      }
+      if (scopeTempleBtn && temple) {
+        scopeTempleBtn.addEventListener('click', () => {
+          focusTempleId = temple.id;
+          scopeTempleBtn.setAttribute('aria-pressed', 'true');
+          if (scopeAllBtn) scopeAllBtn.setAttribute('aria-pressed', 'false');
+        });
+      }
+      if (scopeNotesBtn) {
+        scopeNotesBtn.addEventListener('click', () => {
+          includeNotes = !includeNotes;
+          scopeNotesBtn.setAttribute('aria-pressed', String(includeNotes));
+          if (includeNotes && root.MJ_TOAST) root.MJ_TOAST('내 사찰 수첩 최근 메모를 함께 참고해요(연락처·이메일 자동 제외).');
+        });
+      }
 
       const reduced = (() => {
         try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -1305,6 +1474,36 @@
             note.textContent = '지금은 AI 연결 전이라, 준비된 사찰·경전 안내로 답했어요.';
             ans.appendChild(note);
           }
+
+          // 근거 출처 인용 배지 (노트북 그라운딩)
+          const cites = Array.isArray(data.citations) ? data.citations : [];
+          if (cites.length || data.needsVerification) {
+            const citeWrap = document.createElement('div');
+            citeWrap.className = 'sagye-cites';
+            cites.forEach(c => {
+              const a = document.createElement('a');
+              a.className = 'sagye-cite';
+              if (c.url && /^https?:\/\//.test(c.url)) {
+                a.href = c.url;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                a.textContent = `📎 ${c.label} ↗`;
+              } else {
+                a.href = c.target || '#/explore';
+                a.setAttribute('data-act', 'close');
+                a.textContent = `📎 ${c.label}`;
+              }
+              citeWrap.appendChild(a);
+            });
+            if (data.needsVerification) {
+              const vb = document.createElement('span');
+              vb.className = 'sagye-verify';
+              vb.textContent = '세부 실용정보 확인 필요';
+              citeWrap.appendChild(vb);
+            }
+            ans.appendChild(citeWrap);
+          }
+
           // 구절은 답이 다 앉은 뒤에 — 한 장이 완성되는 순서를 지킨다
           const verseBox = document.createElement('div');
           verseBox.className = 'sagye-verse';
@@ -1352,6 +1551,36 @@
               Docent.play('마음 사경 안내', speechText);
             });
           }
+
+          // 멀티턴 대화 이어 묻기 칩
+          const followUps = Array.isArray(data.followUps) ? data.followUps : [];
+          if (followUps.length) {
+            const fh = document.createElement('div');
+            fh.className = 'sagye-answer-h';
+            fh.textContent = '이어서 물어보기';
+            ans.appendChild(fh);
+            const fWrap = document.createElement('div');
+            fWrap.className = 'sagye-followups';
+            followUps.forEach(fq => {
+              const fb = document.createElement('button');
+              fb.type = 'button';
+              fb.className = 'sagye-follow';
+              fb.textContent = fq;
+              fb.addEventListener('click', () => {
+                if (!input) return;
+                input.value = fq;
+                autoGrow();
+                runQuery();
+              });
+              fWrap.appendChild(fb);
+            });
+            ans.appendChild(fWrap);
+          }
+
+          chatHistory.push({ role: 'user', text: prompt });
+          chatHistory.push({ role: 'assistant', text: data.empathy || '' });
+          if (chatHistory.length > 8) chatHistory.splice(0, chatHistory.length - 8);
+
           ans.setAttribute('aria-busy', 'false');
 
           // 리포트의 씨앗 — 이 기기 안에만 남는다 (서버로 보내지 않는다).
@@ -1406,8 +1635,16 @@
         }
 
         try {
+          const storeNotes = (includeNotes && root.MJ_STORE && root.MJ_STORE.journal) ? root.MJ_STORE.journal() : [];
           const data = await askWithRetry(
-            { prompt, mood: presetMood, templeId: temple ? temple.id : undefined },
+            {
+              prompt,
+              mood: presetMood,
+              templeId: focusTempleId || undefined,
+              history: chatHistory.slice(-6),
+              includeNotes,
+              notes: storeNotes
+            },
             function (attempt) {
               pending.textContent = attempt === 1 ? '붓을 적시고 있습니다…' : `다시 붓을 고르는 중… (${attempt}/${RETRY_MAX})`;
             }
@@ -1465,6 +1702,100 @@
 
   };
 
+  // ==========================================
+  // 11. 노트북 스튜디오: 사찰 마인드맵 & 방문 전 3분 FAQ 브리핑
+  // ==========================================
+  const NotebookStudio = {
+    buildStudyData: function (temple) {
+      const p = (temple && temple.practical) || {};
+      const val = x => (x && String(x).trim()) ? String(x).trim() : '확인 필요';
+      const branches = [
+        {
+          id: 'origin',
+          label: '창건·연혁',
+          x: 78, y: 46,
+          body: `${temple.founded || '확인 필요'}${(temple.timeline && temple.timeline.length) ? ' — ' + temple.timeline.map(([y, d]) => `${y}: ${d}`).slice(0, 3).join(' / ') : ''}`
+        },
+        {
+          id: 'heritage',
+          label: '문화재·포인트',
+          x: 242, y: 46,
+          body: `${(temple.treasures && temple.treasures.length) ? temple.treasures.join(', ') : '대표 문화재 확인 필요'}${(temple.viewpoints && temple.viewpoints.length) ? ' · 관람 포인트: ' + temple.viewpoints.join(' / ') : ''}`
+        },
+        {
+          id: 'legend',
+          label: '전해지는 이야기',
+          x: 78, y: 174,
+          body: temple.legend ? `「${temple.legend.title}」 — ${temple.legend.text} (전해지는 이야기이며 사실·효험 보장 아님)` : '전해지는 이야기는 아직 수록 전입니다.'
+        },
+        {
+          id: 'visit',
+          label: '방문 준비',
+          x: 242, y: 174,
+          body: `개방 ${val(p.hours)} · 입장료 ${val(p.fee)} · 주차 ${val(p.parking)} · 교통 ${val(p.transit)}`
+        }
+      ];
+
+      const faqs = [
+        { q: '가기 전에 꼭 확인할 방문 정보는 무엇인가요?', a: `개방시간은 「${val(p.hours)}」, 입장료는 「${val(p.fee)}」, 주차는 「${val(p.parking)}」, 대중교통은 「${val(p.transit)}」입니다. 변동될 수 있으니 출발 전 확인해 주세요.` },
+        { q: '경내에서 꼭 둘러볼 문화재·관람 포인트는요?', a: `${(temple.treasures && temple.treasures.length) ? temple.treasures.join(', ') : '사찰 전각과 경내 숲길'}. ${temple.tip || ''}` },
+        { q: '이 사찰에 전해지는 이야기나 기도·풍수 전승이 있나요?', a: `${temple.legend ? `「${temple.legend.title}」: ${temple.legend.text}` : '수록된 설화는 없어요.'}${temple.prayer ? ` 기도 전승: ${temple.prayer.target}.` : ''} (모든 전승은 전해지는 이야기이며 효험을 보장하지 않아요.)` },
+        { q: '참배할 때 지켜야 할 기본 예절은 무엇인가요?', a: '법당 정면 어간문은 피하고 옆문으로 드나들며, 합장 반배로 조용히 인사하고 예불·수행 중에는 큰 소리와 촬영을 삼가 주세요.' }
+      ];
+      return { branches, faqs };
+    },
+
+    openTempleStudy: function (temple) {
+      const modal = document.getElementById('modal');
+      if (!modal || !temple) return;
+      try { if (root.MJ_LOADER && root.MJ_LOADER.ensure) root.MJ_LOADER.ensure(['sagye']).catch(() => {}); } catch (e) {}
+      const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const { branches, faqs } = NotebookStudio.buildStudyData(temple);
+      let activeId = branches[0].id;
+
+      function renderStudy() {
+        const active = branches.find(b => b.id === activeId) || branches[0];
+        modal.innerHTML = `<div class="sheet sagye-sheet">
+          <div class="row between" style="align-items:flex-start">
+            <div><span class="tag ok">노트북 스터디</span><h2 style="margin:6px 0 0">${esc(temple.name)} 마인드맵 & 3분 브리핑</h2></div>
+            <button class="btn ghost small" data-act="close">닫기</button>
+          </div>
+          <p class="sub" style="margin:6px 0 8px">가지를 누르면 사찰의 연혁·문화재·전해지는 이야기·방문 정보를 한눈에 볼 수 있어요.</p>
+          <svg class="study-svg" viewBox="0 0 320 220" role="img" aria-label="${esc(temple.name)} 구조 마인드맵">
+            ${branches.map(b => `<line x1="160" y1="110" x2="${b.x}" y2="${b.y}" stroke="currentColor" stroke-opacity=".28" stroke-width="1.5"/>`).join('')}
+            <g>
+              <rect x="108" y="92" width="104" height="36" rx="18" fill="var(--pine)" />
+              <text x="160" y="114" fill="var(--on-pine)" font-size="12" font-weight="700" text-anchor="middle">${esc(temple.name)}</text>
+            </g>
+            ${branches.map(b => `<g class="study-node${b.id === activeId ? ' active' : ''}" data-node="${b.id}">
+              <rect x="${b.x - 54}" y="${b.y - 18}" width="108" height="36" rx="10" />
+              <text x="${b.x}" y="${b.y + 4}">${esc(b.label)}</text>
+            </g>`).join('')}
+          </svg>
+          <div class="nb-summary" id="studyNodeDetail">
+            <b>${esc(active.label)}</b>
+            <p style="margin:4px 0 0">${esc(active.body)}</p>
+          </div>
+          <h3 style="margin:12px 0 6px;font-size:.96em">방문 전 3분 FAQ</h3>
+          <div class="study-faq">
+            ${faqs.map((f, idx) => `<details${idx === 0 ? ' open' : ''}><summary>${esc(f.q)}</summary><p class="sub" style="margin:6px 0 0">${esc(f.a)}</p></details>`).join('')}
+          </div>
+        </div>`;
+
+        modal.querySelectorAll('[data-node]').forEach(g => {
+          g.addEventListener('click', () => {
+            activeId = g.getAttribute('data-node') || branches[0].id;
+            renderStudy();
+          });
+        });
+      }
+
+      modal.classList.remove('hidden');
+      document.body.classList.add('modal-open');
+      renderStudy();
+    }
+  };
+
   // 노출
   root.MJ_FEATURES = {
     PWA,
@@ -1476,7 +1807,8 @@
     Meditation,
     I18N,
     Docent,
-    AICounsel
+    AICounsel,
+    NotebookStudio
   };
 
   // 지연 로딩된 경우 DOMContentLoaded가 이미 지났을 수 있으므로 두 경로를 모두 처리한다.

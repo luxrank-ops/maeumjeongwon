@@ -12,7 +12,7 @@ const { findTemple } = require('./content/temples');
 const { listTraditional, findTraditionalByNo } = require('./content/traditional');
 const { publicStory, fullStory, templeExtras } = require('./content/project');
 const { createStore } = require('./store');
-const { generateCounsel, getAiConfig } = require('./ai');
+const { generateCounsel, generateDocentDialogue, generateNotebookReport, parsePlanIntent, getAiConfig } = require('./ai');
 const { lazyDatabase } = require('./db');
 const { createAccounts } = require('./auth');
 const { createBoard, CATEGORIES } = require('./board');
@@ -331,14 +331,48 @@ function createApp(opts = {}) {
     res.json(getAiConfig());
   });
 
-  // Google AI Pro 사찰·마음 상담 및 맞춤 도슨트
+  // Google AI Pro 사찰·마음 상담 및 노트북 도슨트 (멀티턴 · RAG 인용 지원)
   app.post('/api/ai/counsel', async (req, res) => {
     try {
-      const { prompt, mood, templeId } = req.body || {};
-      const result = await generateCounsel({ prompt, mood, templeId });
+      const { prompt, mood, templeId, history, includeNotes, notes } = req.body || {};
+      const result = await generateCounsel({ prompt, mood, templeId, history, includeNotes, notes });
       res.json(result);
     } catch (err) {
       res.status(500).json({ ok: false, error: 'ai_error', message: err.message || 'AI 응답 생성 중 오류가 발생했습니다.' });
+    }
+  });
+
+  // 2인 대화형 오디오 브리핑 대본 생성 (Audio Overview 스타일)
+  app.post('/api/ai/docent', async (req, res) => {
+    try {
+      const { templeId, storyId } = req.body || {};
+      const result = await generateDocentDialogue({ templeId, storyId });
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'ai_error', message: err.message || '오디오 브리핑 생성 중 오류가 발생했습니다.' });
+    }
+  });
+
+  // 옵트인 개인 순례 노트북 종합 브리핑
+  app.post('/api/ai/notebook-report', async (req, res) => {
+    try {
+      const { counsel, journal, visits, consent } = req.body || {};
+      if (!consent) return res.status(400).json({ ok: false, error: 'consent_required', message: '분석 동의가 필요합니다.' });
+      const result = await generateNotebookReport({ counsel, journal, visits });
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'ai_error', message: err.message || '노트북 리포트 생성 중 오류가 발생했습니다.' });
+    }
+  });
+
+  // 자연어 순례 플래너 코디네이터
+  app.post('/api/ai/plan-intent', async (req, res) => {
+    try {
+      const { text } = req.body || {};
+      const result = await parsePlanIntent({ text });
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'ai_error', message: err.message || '여행 조건 해석 중 오류가 발생했습니다.' });
     }
   });
 

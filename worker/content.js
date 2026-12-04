@@ -15,6 +15,16 @@ const storyById = new Map(stories.map(s => [s.id, s]));
 
 const soon = data.soon || [];
 const traditional = data.traditional || [];
+const fengshui = data.fengshui || { atlas: null, matrix: [], visitTips: [] };
+const prayer = data.prayer || { etiquette: null, criteria: [], limitations: [], sources: {} };
+
+export function getFengshuiData() {
+  return fengshui;
+}
+
+export function getPrayerData() {
+  return prayer;
+}
 
 export function listTemples() {
   return temples;
