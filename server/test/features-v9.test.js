@@ -67,7 +67,8 @@ test('3. Service Worker sw.js 오프라인 캐시 및 인덱스 HTML 연동 검�
      같은 태그를 가리키는지 여기서 묶어 둔다. */
   const versioned = src => [...src.matchAll(/["'](\/(?:js|css)\/[^"']+\.js\?v=[^"']+)["']/g)].map(m => m[1]);
   // 2026-11: 계획 추천 엔진(planner-reco)도 계획 화면에서만 받는 지연 자산이 됐다
-  const isLazyAsset = u => /\/js\/(?:features|data-prayer|data-stories|data-traditional|data-fengshui|planner-reco|app\/(?:planner|map|community|report))\.js/.test(u) || /\/css\/sagye\.css/.test(u);
+  // 2026-12: 쿠팡 파트너스 블록(coupang-partners)도 기능 묶음과 함께 받는 지연 자산이 됐다
+  const isLazyAsset = u => /\/js\/(?:features|coupang-partners|data-prayer|data-stories|data-traditional|data-fengshui|planner-reco|app\/(?:planner|map|community|report))\.js/.test(u) || /\/css\/sagye\.css/.test(u);
   const swUrls = versioned(swContent).filter(u => !isLazyAsset(u));
   for (const url of swUrls) {
     // index.html 은 상대경로(js/…), sw.js 는 절대경로(/js/…)로 적는다 — 경로 앞 '/'만 맞춰 비교

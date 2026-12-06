@@ -8,7 +8,7 @@
   'use strict';
 
   // 캐시 무효화용 버전. 파일 내용이 바뀌면 sw.js의 CACHE_NAME과 함께 올린다.
-  var VERSION = '20261204nb1';
+  var VERSION = '20261207rd1';
 
   var doc = root.document;
 
@@ -57,8 +57,10 @@
       ready: function () { return typeof root.MJ_COMMUNITY_FACTORY === 'function'; }
     },
     // 비필수 UI 기능은 첫 페인트 뒤 한 번에 받는다 — 홈 렌더와 상호작용은 이 자산을 기다리지 않는다.
+    // 쿠팡 파트너스 블록(홈 '마음챙김 준비물'·스토리 슬롯)도 부가 요소다 — 첫 화면 예산에서 빼고 기능 묶음과 함께 받는다.
+    // 도착하면 라우터가 홈을 다시 그려 블록이 제자리에 들어온다(2026-12 예산 정리).
     features: {
-      js: ['js/features.js'],
+      js: ['js/coupang-partners.js', 'js/features.js'],
       ready: function () { return !!root.MJ_FEATURES; }
     },
     // 사경첩 화면 조각(격자·붓글씨·인장·리포트 꺾은선). 첫 화면에는 필요 없다.

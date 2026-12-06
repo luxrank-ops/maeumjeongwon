@@ -176,5 +176,7 @@ test('모험은 첫 화면을 무겁게 하지 않는다 — 리포트·사경�
   assert.equal(/seal-stamp/.test(css), false);
   assert.equal(/animation-timeline/.test(css), false, '스크롤 타임라인은 사경 CSS 에서만');
   // 첫 화면에서 늘어난 것은 헤더 축소·눌림·눈금뿐 — 그 대신 사문(주석)을 문서로 옮겼다
-  assert.ok(css.length < 112000, `style.css ${css.length}B`);
+  // 2026-12: 배포본(주석 제거, tools/css-min.js) 기준 — 첫 화면 gzip 합계는 npm run budget -- --check 가 CI 에서 지킨다
+  const shipped = require('../../tools/css-min').minifyCss(css);
+  assert.ok(shipped.length < 108000, `style.css(배포본) ${shipped.length}자`);
 });

@@ -114,6 +114,8 @@ test('⑤ CSS — 전체메뉴 버튼은 탭 링크와 같은 모양을 쓰고, 
   assert.match(css, /\.tabbar a,\.tabbar \.tab-more\{position:relative;flex:1;/);
   assert.ok(css.includes('.tabbar a,.tabbar .tab-more{flex:0 0 auto;flex-direction:row;'),
     '데스크톱 레일에서는 한 줄 항목으로');
-  // 첫 화면 CSS 예산 — 새 UI 는 이 안에서만 늘린다
-  assert.ok(css.length < 112000, `style.css ${css.length}자`);
+  // 첫 화면 CSS 예산 — 새 UI 는 이 안에서만 늘린다.
+  // 2026-12: 배포본은 주석을 걷어 내므로(tools/css-min.js) '실제로 받는 글자 수'로 잰다 (gzip 합계는 npm run budget 이 CI 에서 지킨다)
+  const shipped = require('../../tools/css-min').minifyCss(css);
+  assert.ok(shipped.length < 108000, `style.css(배포본) ${shipped.length}자`);
 });

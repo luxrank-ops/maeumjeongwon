@@ -12,6 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { minifyCss } = require('./css-min');
 
 const ROOT = path.join(__dirname, '..');
 const OUT_JSON = path.join(ROOT, 'worker', 'generated', 'content.json');
@@ -78,6 +79,24 @@ function buildDist() {
     const full = path.join(ROOT, dir);
     if (!fs.existsSync(full)) continue;
     copyDir(full, path.join(DIST, dir));
+  }
+
+  // PWA 설치 화면용 스크린샷(manifest.webmanifest 의 screenshots) — 문서용 스크린샷 폴더 전체가 아니라 pwa-*.png 만
+  const shots = path.join(ROOT, 'screenshots');
+  if (fs.existsSync(shots)) {
+    for (const name of fs.readdirSync(shots)) {
+      if (/^pwa-[a-z0-9-]+\.png$/i.test(name)) { copyFile(path.join(shots, name), path.join(DIST, 'screenshots', name)); files++; }
+    }
+  }
+
+  // 배포본 CSS 는 주석을 걷어 낸다 (원본 css/*.css 는 설계 근거 주석을 그대로 둔다 — tools/css-min.js)
+  const distCss = path.join(DIST, 'css');
+  if (fs.existsSync(distCss)) {
+    for (const name of fs.readdirSync(distCss)) {
+      if (!name.endsWith('.css')) continue;
+      const full = path.join(distCss, name);
+      fs.writeFileSync(full, minifyCss(fs.readFileSync(full, 'utf8')));
+    }
   }
 
   // SEO 정적 페이지·검색 등록 파일은 루트 경로로 올린다.

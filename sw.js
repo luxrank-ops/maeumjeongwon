@@ -5,13 +5,12 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/css/style.css?v=20261204nb1',
-  '/js/lib/loader.js?v=20261204nb1',
-  '/js/data-temples.js?v=20261204nb1',
+  '/css/style.css?v=20261207rd1',
+  '/js/lib/loader.js?v=20261207rd1',
+  '/js/data-temples.js?v=20261207rd1',
   '/js/config.js?v=20261009analytics',
   '/js/analytics.js?v=20261009analytics',
-  '/js/coupang-partners.js?v=20261114cq4',
-  '/js/app.js?v=20261204nb1',
+  '/js/app.js?v=20261207rd1',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/apple-touch-icon.png'
@@ -22,17 +21,18 @@ const PRECACHE_URLS = [
 const LAZY_URLS = [
   '/vendor/leaflet.css',
   '/vendor/leaflet.js',
-  '/css/sagye.css?v=20261204nb1',
-  '/js/features.js?v=20261204nb1',
-  '/js/data-prayer.js?v=20261204nb1',
-  '/js/data-stories.js?v=20261204nb1',
-  '/js/data-traditional.js?v=20261204nb1',
-  '/js/data-fengshui.js?v=20261204nb1',
-  '/js/planner-reco.js?v=20261204nb1',
-  '/js/app/planner.js?v=20261204nb1',
-  '/js/app/map.js?v=20261204nb1',
-  '/js/app/community.js?v=20261204nb1',
-  '/js/app/report.js?v=20261204nb1'
+  '/css/sagye.css?v=20261207rd1',
+  '/js/coupang-partners.js?v=20261207rd1',
+  '/js/features.js?v=20261207rd1',
+  '/js/data-prayer.js?v=20261207rd1',
+  '/js/data-stories.js?v=20261207rd1',
+  '/js/data-traditional.js?v=20261207rd1',
+  '/js/data-fengshui.js?v=20261207rd1',
+  '/js/planner-reco.js?v=20261207rd1',
+  '/js/app/planner.js?v=20261207rd1',
+  '/js/app/map.js?v=20261207rd1',
+  '/js/app/community.js?v=20261207rd1',
+  '/js/app/report.js?v=20261207rd1'
 ];
 
 /* 코드·스타일은 '지금 받아 본 응답'이 우선이다.
