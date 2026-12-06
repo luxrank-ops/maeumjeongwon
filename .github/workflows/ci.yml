@@ -41,5 +41,8 @@ jobs:
       - name: Validate temple data and API smoke tests
         run: npm run test:temples
 
+      - name: Check first-screen payload budget (gzip ≤ 140KB)
+        run: npm run budget -- --check
+
       - name: Build static SEO pages
         run: npm run build

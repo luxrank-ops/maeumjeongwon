@@ -1121,9 +1121,13 @@
             { speaker: '해설가 도윤', role: 'host', text: temple.legend ? `‘${temple.legend.title}’이라는 전해지는 이야기가 있어요. ${temple.legend.text}` : `${temple.tip || '일주문을 지나 조용히 걸어 보시는 걸 권해요.'}` },
             { speaker: '해설가 도윤', role: 'host', text: `개방시간은 ‘${p.hours || '확인 필요'}’, 주차는 ‘${p.parking || '확인 필요'}’입니다. 합장 반배로 조용히 참배해 보세요.` }
           ],
-          disclaimer: '전설·풍수 이야기는 전해지는 이야기이며 효험을 보장하지 않습니다.'
+          disclaimer: '전설·풍수 이야기는 전해지는 이야기이며 효험을 보장하지 않습니다.',
+          mode: 'local'
         };
       }
+      // AI(Gemini) 연결 전 · 오프라인에서 준비된 대본으로 답했으면 한 줄로 밝힌다 (상담 시트와 같은 원칙)
+      const fallbackNote = (data.mode === 'curated' || data.mode === 'local')
+        ? '<p class="sub ai-fallback-note" role="note">지금은 AI 연결 전이라, 준비된 사찰 정보로 엮은 대본이에요.</p>' : '';
 
       const FREE_TURNS = 2;
       const playableCount = plusOn ? data.turns.length : Math.min(FREE_TURNS, data.turns.length);
@@ -1137,6 +1141,7 @@
             <button class="btn ghost small" id="docentCloseBtn" data-act="close">닫기</button>
           </div>
           <p class="sub" style="margin:6px 0 0">${esc(data.summary || '')}</p>
+          ${fallbackNote}
           <div class="docent-turns" id="docentTurnList">
             ${data.turns.map((t, i) => {
               const locked = !plusOn && i >= FREE_TURNS;
@@ -1469,7 +1474,8 @@
           // 실제 Gemini 호출이 아니라 준비된 안내로 답했을 때는 그 사실을 한 줄로 밝힌다(모델명을 내세우지 않는다).
           if (data.mode === 'curated') {
             const note = document.createElement('p');
-            note.className = 'sub';
+            note.className = 'sub ai-fallback-note';
+            note.setAttribute('role', 'note');
             note.style.margin = '4px 0 0';
             note.textContent = '지금은 AI 연결 전이라, 준비된 사찰·경전 안내로 답했어요.';
             ans.appendChild(note);

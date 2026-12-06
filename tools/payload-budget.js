@@ -13,11 +13,13 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const zlib = require('zlib');
+const { minifyCss } = require('./css-min');
 
 const ROOT = path.join(__dirname, '..');
 
 // 예산: 첫 화면 gzip 합계(KB). 넘으면 --check 가 실패한다.
 const BUDGET = { firstScreenGzipKB: 140 };
+// (CSS 는 배포본 기준: 주석 제거 후 크기. JS 는 원본 그대로 잰다)
 
 function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel));
@@ -27,8 +29,14 @@ function gzipLen(buf) {
   return zlib.gzipSync(buf, { level: 6 }).length;
 }
 
-function fileRow(rel) {
+// CSS 는 배포 묶음(tools/build-worker.js)과 같은 다듬기를 거친 크기로 잰다 — 사용자가 실제로 받는 바이트
+function shipped(rel) {
   const buf = read(rel);
+  return /\.css$/.test(rel) ? Buffer.from(minifyCss(buf.toString('utf8')), 'utf8') : buf;
+}
+
+function fileRow(rel) {
+  const buf = shipped(rel);
   return { file: rel, raw: buf.length, gzip: gzipLen(buf) };
 }
 

@@ -957,7 +957,8 @@
             draftForm.days = it.days || draftForm.days;
             draftForm.transport = it.transport || draftForm.transport;
             draftForm.companion = it.companion || draftForm.companion;
-            recoNlNote = (data.paceNote || '요청하신 조건에 맞춰 지역·테마·일정 옵션을 맞췄어요.');
+            recoNlNote = (data.paceNote || '요청하신 조건에 맞춰 지역·테마·일정 옵션을 맞췄어요.')
+              + (data.mode === 'curated' ? ' (AI 연결 전 — 준비된 규칙으로 해석했어요)' : '');
           } catch (_) {
             const ql = text.toLowerCase();
             recoSido = ['서울', '경기', '인천', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '대구', '부산', '제주'].find(r => ql.includes(r)) || '';

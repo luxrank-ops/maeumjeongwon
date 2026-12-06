@@ -115,3 +115,10 @@ Vercel 의 Express 빌드는 `server.js` 가 **실제로 참조하는 파일만*
 - **실제 결제 없음.** 체험·플러스 상태는 `localStorage['maeumjeongwon.v1'].plus`에 저장되는 데모 토글
 - 소프트 페이월: 전설 2편째·풍수 2항목째부터, 테마 순례 코스 일정표, 🎧 오디오(기기 음성 데모), ⬇ 오프라인 저장, 계절 한정 스탬프
 - 무료 유지: 탐색·지도·GPS 인증·스탬프·염주·도감·수첩·기도 안내/예절/출처
+
+## 운영 메모 (2026-12)
+
+- **AI 상담 모드**: Worker 시크릿 `GEMINI_API_KEY` 가 없으면 상담·오디오 브리핑·노트북 리포트·자연어 계획은 준비된 안내(`mode: 'curated'`)로 답하고, 화면에 "지금은 AI 연결 전이라…" 배지(`.ai-fallback-note`)를 띄운다. 키는 `npx wrangler secret put GEMINI_API_KEY` 로 넣는다.
+- **AdMob 광고 단위**: `wrangler.jsonc` 의 `ADMOB_AD_UNIT_IDS` 첫 값 `ca-app-pub-3940256099942544/…` 는 Google **테스트** ID다. 실제 출시 전 AdMob 콘솔에서 만든 보상형 광고 단위 ID 로 바꿔야 수익이 잡힌다(테스트 ID 로는 수익이 없다).
+- **저장소 홈페이지**: GitHub 저장소 설정의 Website 가 아직 옛 vercel.app 주소다. 실제 서비스 주소는 `https://maeumjeongwon.luxrank.workers.dev`.
+- **디자인**: 2026-12 리프레시는 `docs/design-2026-12.md`.
