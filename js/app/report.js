@@ -399,6 +399,7 @@
     </div>
     ${qs.length ? `<div style="margin-top:8px"><b style="font-size:.9em">마음에 던지는 질문</b><ul style="margin:4px 0 0;padding-left:18px">${qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
     ${nexts.length ? `<div style="margin-top:8px"><b style="font-size:.9em">이어 걸어 볼 만한 도량</b><div class="tlist" style="margin-top:4px">${nexts.map(n => `<a class="titem" href="#/temple/${esc(n.id)}"><div class="meta"><b>${esc(n.name)}</b><div class="sub">${esc(n.reason || '')}</div></div></a>`).join('')}</div></div>` : ''}
+    ${data.mode === 'curated' ? '<p class="sub ai-fallback-note" role="note">지금은 AI 연결 전이라, 준비된 규칙으로 기록을 정리했어요.</p>' : ''}
     <p class="sub" style="font-size:.78em;margin:8px 0 0">${esc(data.disclaimer || '')}</p>`;
   }
 
