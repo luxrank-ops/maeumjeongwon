@@ -1265,7 +1265,7 @@
       <a class="feat" href="#/map"><span class="tile t-green">${ic('map')}</span><b>주변 사찰 지도</b><small>가까운 절 찾기</small></a>
       <a class="feat" href="#/missions"><span class="tile t-orange">${ic('stamp')}</span><b>순례·도감</b><small>도장 ${v.size}곳 · 염주 ${beads()}</small></a>
       <a class="feat" href="#/journal"><span class="tile t-yellow">${ic('book')}</span><b>수첩·계획</b><small>${tripN ? `계획 ${tripN}건 · 기록` : '기록 · 동선 짜기'}</small></a>
-    </nav>`;
+    </nav><a class="card pray-mini" id="homePrayDay" href="#/prayer-days">${ic('lotus')}<b>기도일 달력</b></a>`;
 
     const toolsDrop = `<details class="card drop">
       <summary><span class="tile t-blue">${ic('sparkle')}</span><span class="drop-copy"><b>마음 도구함 · AI 참배 안내</b><small>질문 → 예절·동선 안내 → 마음 쉼터 소리 → 3분 호흡</small></span><span class="drop-caret" aria-hidden="true">${ic('chevron')}</span></summary>
@@ -1981,6 +1981,15 @@
     }
     return planner;
   }
+  // 콘텐츠 확장(기도일·찜·무장애·공유 카드·오프라인 팩) — js/app/content.js, 첫 페인트 뒤 지연 로드
+  let contentM = null;
+  function contentMod() {
+    if (!contentM && window.MJ_CONTENT_FACTORY) {
+      contentM = window.MJ_CONTENT_FACTORY({ S, save, render, toast, esc, ic, today, resolveTemple, templeItem, openModal, closeModal, withPlanner, getDailyVerse });
+    }
+    return contentM;
+  }
+  const contentView = (name, a) => contentMod() ? contentM.view(name, a) : '<h1>불러오는 중</h1><p class="notice">화면을 불러오는 중이에요. 잠시만 기다려 주세요.</p>';
   // 계획 화면에서 쓰는 초안 상태 (라우터가 자산을 확보한 뒤이므로 보통은 바로 있다)
   function plannerS() { const m = plannerMod(); return m ? m.state : null; }
   // 사찰 상세·테마 코스처럼 "계획 화면 밖"에서 초안을 만질 때 — 모듈을 확보한 뒤 실행한다
@@ -2337,7 +2346,7 @@
     missions: ['missions'], dex: ['missions'],
     journal: ['journal'], planner: ['journal'], report: ['journal'],
     store: ['plus'], plus: ['plus'], guide: ['plus'], 'season-report': ['plus'],
-    board: ['board'], account: ['board'], mind: ['home']
+    board: ['board'], account: ['board'], mind: ['home'], wishlist: ['journal'], 'easy-walk': ['explore']
   };
   // 하단 바에 늘 보이는 네 탭 — 여기에 하나도 걸리지 않는 화면은 전체메뉴(≡)를 켠다
   const BOTTOM_TABS = ['home', 'explore', 'missions', 'journal'];
@@ -2353,6 +2362,9 @@
     { href: '#/dex', icon: 'book', title: '사찰 도감', desc: '방문한 사찰 도장 모아 보기' },
     { href: '#/journal', icon: 'pencil', title: '마음 수첩', desc: '다녀온 날의 기록과 사진' },
     { href: '#/planner', icon: 'calendar', title: '방문 계획', desc: '경유 사찰 동선·소요시간 정리' },
+    { href: '#/prayer-days', icon: 'lotus', title: '기도일 달력', desc: '초하루·보름·재일·부처님오신날' },
+    { href: '#/wishlist', icon: 'star', title: '찜 목록', desc: '가고 싶은 사찰 → 계획으로 한 번에' },
+    { href: '#/easy-walk', icon: 'info', title: '걷기 쉬운 사찰', desc: '무장애 정보가 확인된 곳' },
     { href: '#/report', icon: 'list', title: '마음 리포트', desc: '내 순례 발자취·취향 분석' },
     { href: '#/board', icon: 'chat', title: '게시판', desc: '순례 후기·질문을 나눠요' },
     { href: '#/store', icon: 'bag', title: '상점', desc: '가이드북·스토리 1회 결제' },
@@ -2445,6 +2457,9 @@
       case 'season-report': html = viewSeasonReport(); tab = 'plus'; break;
       case 'mind': html = viewMind(); tab = 'home'; break;
       case 'planner': html = viewPlanner(a, b); tab = 'journal'; break;
+      case 'prayer-days': html = contentView('prayerDays', a); break;
+      case 'wishlist': html = contentView('wishlist'); tab = 'journal'; break;
+      case 'easy-walk': html = contentView('easyWalk'); tab = 'explore'; break;
       case 'board':
       case 'account':
         // 데이터는 화면에 들어온 순간 받는다 (같은 화면을 다시 그릴 때는 재요청하지 않는다)
@@ -2464,6 +2479,7 @@
     enhanceFields($view);
     // 쿠팡 파트너스 추천 블록(대가성 문구 포함) — 슬롯이 있는 화면에서만 그린다
     if (window.MJCoupang && window.MJCoupang.mountAll) window.MJCoupang.mountAll($view);
+    if (contentMod()) contentM.after($view, r, a);
     // 첫 화면이 실제로 그려졌다 — 부트 셸(SCR-AUTH-001)을 걷어 낸다
     if (window.MJ_BOOT && window.MJ_BOOT.hide) window.MJ_BOOT.hide();   // 텍스트필드마다 Clear(×) — 마크업이 아니라 규칙으로 붙인다
     if (gateLabel) openAuthModal({ mode: 'login', feature: gateLabel, preserveIfOpen: true });
@@ -2926,7 +2942,7 @@
     }
     else if (act === 'skin') { S.skin = S.skin === 'maple' ? null : 'maple'; save(); render(); toast(S.skin ? '단풍 염주를 적용했어요' : '기본 염주로 돌아왔어요'); }
     else if (act === 'print') window.print();
-    else if (act === 'offline') { if (!isPlus()) openPaywall('offline'); else { if (!S.offline.includes(el.dataset.id)) S.offline.push(el.dataset.id); save(); render(); toast('이 기기에 저장해 두었어요 (데모: 앱 출시 때 실제 오프라인 캐시로 구현)'); } }
+    else if (act === 'offline') { if (!isPlus()) openPaywall('offline'); else if (contentMod()) contentM.saveOffline(el.dataset.id); else toast('잠시 후 다시 눌러 주세요.'); }
     else if (act === 'reset') { if (confirm('방문·수첩 기록을 모두 지울까요? (이 기기에서만)')) { S.visits = []; S.journal = []; S.trips = []; S.tripChecks = {}; S.moodLog = []; save(); render(); } }
     else if (act === 'sample-populate') {
       populateSampleValues();

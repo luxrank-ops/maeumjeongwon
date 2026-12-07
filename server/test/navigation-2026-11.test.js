@@ -60,7 +60,10 @@ test('② 전체메뉴 시트는 열한 화면을 1탭으로 연다 (주소는 �
   }
   // 항목마다 한 줄 설명이 붙는다 — '무엇을 하는 화면인지' 모르는 이름만 늘어놓지 않는다
   const descCount = (block.match(/desc: '/g) || []).length;
-  assert.equal(descCount, ROUTES.length, '항목 수와 설명 수가 같다');
+  // 2026-12 콘텐츠 확장: 기도일 달력·찜 목록·걷기 쉬운 사찰 3칸이 더해졌다
+  const EXTRA_2026_12 = ['#/prayer-days', '#/wishlist', '#/easy-walk'];
+  for (const route of EXTRA_2026_12) assert.ok(block.includes(`href: '${route}'`), `시트에 없음: ${route}`);
+  assert.equal(descCount, ROUTES.length + EXTRA_2026_12.length, '항목 수와 설명 수가 같다');
   // 시트는 기존 모달(하단 시트)을 그대로 쓰고, 해시 이동이 시트를 닫는다
   assert.match(app, /function openMenuSheet\(\) \{\s*openModal\(menuSheetHTML\(\)\)/);
   assert.match(app, /window\.addEventListener\('hashchange', \(\) => \{ clearInterval\(openAd\._t\); closeModal\(\); navigate\(\); \}\)/,

@@ -1,0 +1,88 @@
+/* 절로가 콘텐츠 확장(2026-12) — 기도일 달력·찜·무장애·공유 카드. 지연 로드(loader 'content').
+   2026-12 토큰(--surface-*, --text-*, --border-*, --pine*)만 쓴다 → 낮·저조도 테마를 그대로 따른다.
+   터치 타깃 44px 이상, 움직임은 prefers-reduced-motion:no-preference 안에서만. */
+
+/* 홈 벤토: 다가오는 기도일 (작은 한 줄 카드) */
+.pray-mini{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;text-decoration:none;color:var(--text-1)}
+.pray-mini .pm-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--pine-soft);color:var(--pine-ink);flex:none}
+.pray-mini .pm-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pray-mini .pm-copy small{color:var(--text-3);font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pray-mini .pm-copy b{font-size:1.02em;word-break:keep-all}
+.pray-mini em{font-style:normal;color:var(--pine-ink);margin-left:4px;font-variant-numeric:tabular-nums}
+.pray-mini > .ic:last-child{flex:none;color:var(--text-3)}
+
+/* 기도일 달력 */
+.pd-cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pd-cal-head h2{margin:0;font-size:var(--fs-h2,1.25em)}
+.pd-nav{min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0}
+.pd-nav.is-off{opacity:.35;pointer-events:none}
+.pd-nav .ic{width:20px;height:20px}
+.pd-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pd-wd{text-align:center;font-size:.78em;color:var(--text-3);padding:2px 0}
+.pd-wd.sun{color:var(--pine-ink)}
+.pd-cell{min-height:48px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;color:var(--text-1);background:transparent;border:1px solid transparent;padding:2px 0;min-width:0}
+.pd-cell b{font-size:.95em;font-weight:600;font-variant-numeric:tabular-nums}
+.pd-cell small{font-size:.62em;line-height:1.1;color:var(--text-3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.pd-cell.has-day{background:var(--surface-2);border-color:var(--border-1);cursor:pointer}
+.pd-cell.has-day small{color:var(--pine-ink);font-weight:600}
+.pd-cell.is-major{background:var(--pine-soft);border-color:var(--pine-line)}
+.pd-cell.is-today{outline:2px solid var(--gold);outline-offset:-2px}
+.pd-cell.is-sel{box-shadow:0 0 0 2px var(--pine) inset}
+.pd-cell.is-done b::after{content:"·";color:var(--pine-ink);margin-left:1px}
+.pd-cell:focus-visible{outline:3px solid var(--pine);outline-offset:1px}
+.pd-legend{margin:10px 0 0;font-size:.82em}
+.pd-dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--surface-2);border:1px solid var(--border-1);vertical-align:-1px}
+.pd-dot.major{background:var(--pine-soft);border-color:var(--pine-line)}
+.pd-list h2,.pd-month-list h2{margin:18px 0 8px}
+.pd-day h3{margin:4px 0 2px;font-size:1.12em;word-break:keep-all;text-wrap:balance}
+.pd-day.is-major{border-color:var(--pine-line)}
+.pd-dday{display:inline-block;font-size:.8em;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--surface-3,var(--surface-2));color:var(--text-2);font-variant-numeric:tabular-nums}
+.pd-dday.is-today{background:var(--pine);color:var(--on-pine)}
+.pd-item p{margin:8px 0 0;word-break:keep-all;line-height:1.6}
+.pd-how b{color:var(--pine-ink);margin-right:4px}
+.pd-actions{margin-top:10px}
+.pd-actions .btn,.pd-export .btn{min-height:44px}
+.pd-month-list ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pd-month-list button{width:100%;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;min-height:48px;padding:8px 10px;border-radius:12px;border:1px solid var(--border-1);background:var(--surface-2);color:var(--text-1);font:inherit}
+.pd-month-list button small{grid-column:1/-1;color:var(--text-3);font-size:.8em}
+.pd-month-list button span{word-break:keep-all}
+.pd-note{font-size:.8em;margin-top:10px}
+
+/* 찜 ♡ */
+.wish-row{display:flex;align-items:center;gap:6px}
+.wish-row > .titem{flex:1;min-width:0}
+.wish-btn{flex:none;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:1px solid var(--border-1);background:var(--surface-2);color:var(--text-2);font:inherit;cursor:pointer;padding:0 10px}
+.wish-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+.wish-btn.on{color:var(--pine);border-color:var(--pine-line);background:var(--pine-soft)}
+.wish-btn.on svg{fill:currentColor}
+.wish-btn.big{min-height:48px;padding:0 16px}
+.wish-btn:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.ct-extra{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ct-extra .btn{min-height:48px}
+@media (prefers-reduced-motion:no-preference){
+  .wish-btn.on svg{animation:wishPop .32s ease-out}
+  @keyframes wishPop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+}
+
+/* 걸음 난이도·무장애 */
+.access-badge{display:inline-block;font-size:.8em;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.access-badge.lv-easy{background:var(--tile-green);color:var(--tile-green-ink)}
+.access-badge.lv-help{background:var(--tile-orange);color:var(--tile-orange-ink)}
+.access-badge.lv-entrance{background:var(--tile-blue);color:var(--tile-blue-ink)}
+.access-dl{display:grid;gap:8px;margin:10px 0 0}
+.access-dl > div{display:grid;grid-template-columns:7.5em 1fr;gap:8px;align-items:start}
+.access-dl dt{color:var(--text-3);font-size:.88em}
+.access-dl dd{margin:0;word-break:keep-all;line-height:1.55}
+.access-src{font-size:.8em;margin-top:10px;overflow-wrap:anywhere}
+.access-card.is-pending p{word-break:keep-all}
+.access-legend{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
+@media (max-width:420px){.access-dl > div{grid-template-columns:1fr;gap:2px}}
+
+/* 템플스테이 일정 저장 */
+.ts-ics{margin-top:8px;width:100%;min-height:44px}
+.ts-form{display:grid;gap:10px;margin:10px 0}
+.ts-form label{display:grid;gap:4px;font-weight:600}
+.ts-form input,.ts-form select{min-height:44px;font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--border-2);background:var(--surface-1);color:var(--text-1)}
+
+/* 공유 이미지 */
+.share-preview{display:block;width:min(100%,280px);aspect-ratio:9/16;height:auto;margin:8px auto 12px;border-radius:14px;border:1px solid var(--border-1);box-shadow:0 8px 24px rgba(0,0,0,.12)}
