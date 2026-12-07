@@ -8,7 +8,7 @@
   'use strict';
 
   // 캐시 무효화용 버전. 파일 내용이 바뀌면 sw.js의 CACHE_NAME과 함께 올린다.
-  var VERSION = '20261207rd1';
+  var VERSION = '20261207ct1';
 
   var doc = root.document;
 
@@ -63,6 +63,13 @@
       js: ['js/coupang-partners.js', 'js/features.js'],
       ready: function () { return !!root.MJ_FEATURES; }
     },
+    // 콘텐츠 확장(2026-12): 기도일 달력(음력 표 2KB)·찜·무장애·템플스테이 일정·공유 카드·오프라인 팩.
+    // 첫 화면에서 받지 않는다 — 기도일·찜 화면에선 기다렸다 그리고, 다른 화면에선 첫 페인트 뒤 받아 홈 카드·♡ 버튼을 채운다.
+    content: {
+      css: ['css/content.css'],
+      js: ['js/data-lunar.js', 'js/app/content.js'],
+      ready: function () { return typeof root.MJ_CONTENT_FACTORY === 'function' && !!root.MJ_LUNAR; }
+    },
     // 사경첩 화면 조각(격자·붓글씨·인장·리포트 꺾은선). 첫 화면에는 필요 없다.
     // 리포트 라우트에서 먼저 받고, 상담 시트는 features.js 가 열기 전에 ensure 한다.
     sagye: {
@@ -94,13 +101,16 @@
     guide: ['prayer'],
     board: ['community'],
     account: ['community'],
-    report: ['sagye']
+    report: ['sagye'],
+    'prayer-days': ['content'],
+    wishlist: ['content'],
+    'easy-walk': ['content']
   };
 
   // 첫 화면을 막지 않는 자산 — 없으면 먼저 그리고, 도착하면 이어서 다시 그린다.
   // 기능 묶음은 모든 라우트에서 부가 요소이므로 기본 지연, 홈의 심화 스토리는 홈에서만 덧붙인다.
   var SOFT = {
-    '*': ['features'],
+    '*': ['features', 'content'],
     home: ['stories']
   };
 
