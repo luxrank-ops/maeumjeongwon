@@ -486,6 +486,13 @@
     return sessPromise;
   }
 
+  // /api/ai/* 호출부(지연 모듈 포함)가 세션 토큰을 자동으로 붙이게 하는 헤더 도우미
+  window.MJ_AI_HEADERS = function () {
+    return SESS && SESS.token ? { Authorization: 'Bearer ' + SESS.token } : {};
+  };
+  // AI 호출 전에 세션이 없으면 한 번 발급받는다 (로그인 전 익명 세션 포함 — 토큰 없는 401 방지)
+  window.MJ_ENSURE_SESSION = ensureSession;
+
   async function api(path, opts = {}) {
     await ensureSession();
     if (opts.body && typeof opts.body === 'object') opts = Object.assign({}, opts, { body: JSON.stringify(opts.body) });

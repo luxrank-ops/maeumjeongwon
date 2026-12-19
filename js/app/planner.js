@@ -943,13 +943,23 @@
           nlBtn.disabled = true;
           nlBtn.setAttribute('aria-busy', 'true');
           try {
+            try { if (root.MJ_ENSURE_SESSION) await root.MJ_ENSURE_SESSION(); } catch (e) {}
             const endpoint = ((root.MJ_CONFIG && root.MJ_CONFIG.apiBase) || '') + '/api/ai/plan-intent';
+            const headers = Object.assign({ 'Content-Type': 'application/json' }, root.MJ_AI_HEADERS ? root.MJ_AI_HEADERS() : {});
             const res = await fetch(endpoint, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers,
               body: JSON.stringify({ text })
             });
-            const data = res.ok ? await res.json() : null;
+            let data = null;
+            let errBody = null;
+            if (res.ok) data = await res.json();
+            else { try { errBody = await res.json(); } catch (e) {} }
+            if (res.status === 401 || res.status === 429) {
+              const gerr = new Error((errBody && errBody.message) || (res.status === 401 ? '로그인 후 AI 여행 조건 해석을 이용할 수 있어요.' : '오늘의 AI 이용 한도를 모두 사용했어요.'));
+              gerr.status = res.status;
+              throw gerr;
+            }
             if (!data || !data.intent) throw new Error('fallback');
             const it = data.intent;
             recoSido = it.region || '';
@@ -958,7 +968,16 @@
             draftForm.transport = it.transport || draftForm.transport;
             draftForm.companion = it.companion || draftForm.companion;
             recoNlNote = (data.paceNote || '요청하신 조건에 맞춰 지역·테마·일정 옵션을 맞췄어요.');
-          } catch (_) {
+          } catch (e) {
+            if (e && (e.status === 401 || e.status === 429)) {
+              // 로그인 필요·일일 한도 초과 — 오프라인 해석으로 숨기지 않고 안내한다
+              recoNlNote = e.message;
+              if (root.MJ_TOAST) root.MJ_TOAST(e.message);
+              nlBtn.disabled = false;
+              nlBtn.setAttribute('aria-busy', 'false');
+              render();
+              return;
+            }
             const ql = text.toLowerCase();
             recoSido = ['서울', '경기', '인천', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '대구', '부산', '제주'].find(r => ql.includes(r)) || '';
             recoTheme = /바다|일출/.test(ql) ? 'sea' : /단풍|가을/.test(ql) ? 'autumn' : /기도|소원/.test(ql) ? 'prayer' : /풍수|명당/.test(ql) ? 'fengshui' : /부모님|가족/.test(ql) ? 'family' : /대중교통|뚜벅/.test(ql) ? 'city' : /조용|숲|명상|힐링/.test(ql) ? 'quiet' : '';

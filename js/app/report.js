@@ -433,16 +433,33 @@
       btn.setAttribute('aria-busy', 'true');
       box.innerHTML = `<p class="sub">선택한 기록을 엮어 브리핑을 정리하고 있어요…</p>`;
       try {
+        try { if (root.MJ_ENSURE_SESSION) await root.MJ_ENSURE_SESSION(); } catch (e) {}
         const endpoint = ((root.MJ_CONFIG && root.MJ_CONFIG.apiBase) || '') + '/api/ai/notebook-report';
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, root.MJ_AI_HEADERS ? root.MJ_AI_HEADERS() : {});
         const res = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ consent: true, counsel: counselPayload, journal: journalPayload, visits: visitsPayload })
         });
-        if (!res.ok) throw new Error('network');
+        if (!res.ok) {
+          let eb = null;
+          try { eb = await res.json(); } catch (e) {}
+          const gerr = new Error((eb && eb.message) || (res.status === 401 ? '로그인 후 노트북 리포트를 이용할 수 있어요.' : '오늘의 AI 이용 한도를 모두 사용했어요.'));
+          gerr.status = res.status;
+          throw gerr;
+        }
         const data = await res.json();
         renderNotebookResult(box, data);
       } catch (e) {
+        if (e && (e.status === 401 || e.status === 429)) {
+          // 로그인 필요·일일 한도 초과 — 오프라인 요약으로 가리지 않고 안내한다
+          const gmsg = e.message || 'AI 브리핑을 지금은 이용할 수 없어요.';
+          box.innerHTML = `<p class="sub" style="color:var(--pine-ink)">${esc(gmsg)}</p>`
+            + (e.status === 401 ? '<a class="btn small" href="#/account/login">로그인하기</a>' : '<a class="btn small" href="#/plus">플러스 혜택 보기</a>');
+          btn.disabled = false;
+          btn.setAttribute('aria-busy', 'false');
+          return;
+        }
         renderNotebookResult(box, {
           headline: `사경 ${counselPayload.length}장 · 수첩 ${journalPayload.length}편 · 방문 ${visitsPayload.length}회 기록`,
           themes: topKeywords(counselPayload, 3).map(x => x.keyword),

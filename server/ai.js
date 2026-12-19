@@ -323,8 +323,8 @@ async function parsePlanIntent({ text, themes = {}, apiKey } = {}) {
   };
 }
 
+// 공개 설정 — 내부 키 이름·활성 여부·마지막 호출·사고 수준 같은 운용 정보는 노출하지 않는다.
 function getAiConfig() {
-  const keyOn = Boolean(process.env.API_KEY || process.env.GEMINI_API_KEY);
   return {
     ok: true,
     tier: DEFAULT_AI_TIER,
@@ -332,10 +332,6 @@ function getAiConfig() {
     fallbackModel: FALLBACK_FLASH_MODEL,
     sdk: '@google/genai',
     status: 'active',
-    mode: keyOn ? 'gemini' : 'curated',
-    keyConfigured: keyOn,
-    keyEnv: 'GEMINI_API_KEY',
-    paidKeyActive: keyOn,
     capabilities: [
       'MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API',
       'mindful_counsel',

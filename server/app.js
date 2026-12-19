@@ -16,6 +16,7 @@ const { generateCounsel, generateDocentDialogue, generateNotebookReport, parsePl
 const { lazyDatabase } = require('./db');
 const { createAccounts } = require('./auth');
 const { createBoard, CATEGORIES } = require('./board');
+const { consumeAiQuota, AI_AUTH_REQUIRED } = require('./ai-guard');
 
 const AD_DAILY_LIMIT = 2;
 const AD_UNLOCK_HOURS = 24;
@@ -120,6 +121,8 @@ function createApp(opts = {}) {
   app.use(async (req, res, next) => {
     const auth = req.get('Authorization') || '';
     req.memberUid = '';
+    req.tokenUid = '';
+    const publicAiConfig = req.method === 'GET' && req.path === '/api/ai/config';
     if (auth.startsWith('Bearer ')) {
       const tok = auth.slice(7).trim();
       let uid = identity.verify(secret, tok);
@@ -128,14 +131,25 @@ function createApp(opts = {}) {
         req.memberUid = await accounts.uidForToken(tok);
         uid = req.memberUid;
       }
-      if (!uid && req.path.startsWith('/api/') && !TOKEN_OPEN_PATHS.has(req.path) && !req.path.startsWith('/api/ai/')) {
+      if (!uid && req.path.startsWith('/api/') && !TOKEN_OPEN_PATHS.has(req.path) && !publicAiConfig) {
+        // /api/ai/* 는 예외 없이 토큰이 있어야 한다 (시나리오 A — 무인증 401)
+        if (req.path.startsWith('/api/ai/')) return res.status(401).json(AI_AUTH_REQUIRED);
         return res.status(401).json({ error: 'invalid_token' });
       }
       req.uid = uid || '';
+      req.tokenUid = uid || '';
     } else {
       const legacy = (req.get('X-MJ-UID') || '').trim();
       req.uid = legacy.length >= 3 && legacy.length <= 128 ? legacy : '';
     }
+    next();
+  });
+
+  // /api/ai/* (설정 조회 제외)는 세션 토큰 필수 — X-MJ-UID 같은 레거시 헤더만으로는 열리지 않는다
+  app.use((req, res, next) => {
+    const publicAiConfig = req.method === 'GET' && req.path === '/api/ai/config';
+    if (!req.path.startsWith('/api/ai/') || publicAiConfig) return next();
+    if (!req.tokenUid) return res.status(401).json(AI_AUTH_REQUIRED);
     next();
   });
 
@@ -326,13 +340,22 @@ function createApp(opts = {}) {
     send(res, await board.removeComment(id, req.memberUid));
   });
 
-  // Google AI Pro 설정 및 상태 조회
+  // /api/ai/* 일일 한도 게이트 — 무료 3회 · 플러스 30회 (초과 시 429 ai_daily_limit)
+  const aiGate = (req, res) => {
+    const t = now();
+    const q = consumeAiQuota(store, req.tokenUid, kstDay(t), t);
+    if (!q.allowed) { res.status(429).json(q.body); return false; }
+    return true;
+  };
+
+  // Google AI Pro 설정 및 상태 조회 (공개 · 내부 설정 필드는 내려보내지 않는다)
   app.get('/api/ai/config', (req, res) => {
     res.json(getAiConfig());
   });
 
   // Google AI Pro 사찰·마음 상담 및 노트북 도슨트 (멀티턴 · RAG 인용 지원)
   app.post('/api/ai/counsel', async (req, res) => {
+    if (!aiGate(req, res)) return;
     try {
       const { prompt, mood, templeId, history, includeNotes, notes } = req.body || {};
       const result = await generateCounsel({ prompt, mood, templeId, history, includeNotes, notes });
@@ -344,6 +367,7 @@ function createApp(opts = {}) {
 
   // 2인 대화형 오디오 브리핑 대본 생성 (Audio Overview 스타일)
   app.post('/api/ai/docent', async (req, res) => {
+    if (!aiGate(req, res)) return;
     try {
       const { templeId, storyId } = req.body || {};
       const result = await generateDocentDialogue({ templeId, storyId });
@@ -355,9 +379,10 @@ function createApp(opts = {}) {
 
   // 옵트인 개인 순례 노트북 종합 브리핑
   app.post('/api/ai/notebook-report', async (req, res) => {
+    const { counsel, journal, visits, consent } = req.body || {};
+    if (!consent) return res.status(400).json({ ok: false, error: 'consent_required', message: '분석 동의가 필요합니다.' });
+    if (!aiGate(req, res)) return;
     try {
-      const { counsel, journal, visits, consent } = req.body || {};
-      if (!consent) return res.status(400).json({ ok: false, error: 'consent_required', message: '분석 동의가 필요합니다.' });
       const result = await generateNotebookReport({ counsel, journal, visits });
       res.json(result);
     } catch (err) {
@@ -367,6 +392,7 @@ function createApp(opts = {}) {
 
   // 자연어 순례 플래너 코디네이터
   app.post('/api/ai/plan-intent', async (req, res) => {
+    if (!aiGate(req, res)) return;
     try {
       const { text } = req.body || {};
       const result = await parsePlanIntent({ text });

@@ -1102,11 +1102,25 @@
       document.body.classList.add('modal-open');
 
       let data = null;
+      let guard = null;
       try {
+        try { if (root.MJ_ENSURE_SESSION) await root.MJ_ENSURE_SESSION(); } catch (e) {}
         const ep = ((root.MJ_CONFIG && root.MJ_CONFIG.apiBase) || '') + '/api/ai/docent';
-        const res = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ templeId: temple.id }) });
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, root.MJ_AI_HEADERS ? root.MJ_AI_HEADERS() : {});
+        const res = await fetch(ep, { method: 'POST', headers, body: JSON.stringify({ templeId: temple.id }) });
         if (res.ok) data = await res.json();
+        else if (res.status === 401 || res.status === 429) {
+          let b = null;
+          try { b = await res.json(); } catch (e) {}
+          guard = { status: res.status, message: (b && b.message) || '' };
+        }
       } catch (_) {}
+
+      if (guard) {
+        const gmsg = guard.message || (guard.status === 401 ? '로그인 후 오디오 브리핑을 이용할 수 있어요.' : '오늘의 AI 이용 한도를 모두 사용했어요.');
+        modal.innerHTML = `<div class="sheet sagye-sheet"><div class="row between"><div><span class="tag ok">2인 대화 오디오 브리핑</span><h2 style="margin:6px 0 0">${esc(temple.name)}</h2></div><button class="btn ghost small" data-act="close">닫기</button></div><p class="sub" style="margin-top:8px">${esc(gmsg)}</p>${guard.status === 401 ? '<a class="btn small" href="#/account/login" data-act="close">로그인하기</a>' : '<a class="btn small ghost" href="#/plus" data-act="close">플러스 혜택 보기</a>'}</div>`;
+        return;
+      }
 
       if (!data || !Array.isArray(data.turns) || !data.turns.length) {
         const p = temple.practical || {};
@@ -1242,12 +1256,21 @@
 
     ask: async function (payload) {
       const cfg = AICounsel.getConfig();
+      try { if (root.MJ_ENSURE_SESSION) await root.MJ_ENSURE_SESSION(); } catch (e) {}
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, root.MJ_AI_HEADERS ? root.MJ_AI_HEADERS() : {});
       const res = await fetch(cfg.endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload || {})
       });
-      if (!res.ok) throw new Error('AI 응답을 불러오지 못했습니다.');
+      if (!res.ok) {
+        let body = null;
+        try { body = await res.json(); } catch (e) {}
+        const err = new Error((body && body.message) || (res.status === 401 ? '로그인 후 AI 상담을 이용할 수 있어요.' : 'AI 응답을 불러오지 못했습니다.'));
+        err.status = res.status;
+        err.code = (body && body.error) || '';
+        throw err;
+      }
       return res.json();
     },
 
@@ -1602,6 +1625,8 @@
           try { return await AICounsel.ask(payload); }
           catch (err) {
             lastErr = err;
+            // 인증(401)·일일 한도(429)는 다시 보내도 같은 답이다 — 재시도하지 않고 바로 안내한다
+            if (err && (err.status === 401 || err.status === 429)) break;
             if (onAttempt) onAttempt(i);
             if (i < RETRY_MAX) await new Promise(r => setTimeout(r, 300 * i));
           }
@@ -1651,18 +1676,32 @@
           );
           renderAnswer(ans, data, prompt);
         } catch (err) {
-          // 유실된 자리를 감추지 않는다 — 안내 + 같은 장에서 이어 쓰는 버튼
-          ans.innerHTML = '<p class="sagye-lost">…(정원의 연결이 흐려져 잠시 후 이어집니다)</p>';
-          const retryBtn = document.createElement('button');
-          retryBtn.type = 'button';
-          retryBtn.className = 'btn ghost small';
-          retryBtn.textContent = '다시 이어 쓰기';
-          retryBtn.addEventListener('click', function () {
-            retryBtn.disabled = true;
-            runQuery({ turn: el });
-          });
-          ans.appendChild(retryBtn);
-          ans.setAttribute('aria-busy', 'false');
+          const gstatus = err && err.status;
+          if (gstatus === 401 || gstatus === 429) {
+            // 로그인 필요·일일 한도 초과 — 재시도 없이 안내와 다음 행선지만 남긴다
+            const gmsg = (err && err.message) || (gstatus === 401 ? '로그인 후 AI 상담을 이용할 수 있어요.' : '오늘의 AI 이용 한도를 모두 사용했어요.');
+            ans.innerHTML = `<p class="sagye-lost">${esc(gmsg)}</p>`;
+            const link = document.createElement('a');
+            link.className = 'btn small' + (gstatus === 401 ? '' : ' ghost');
+            link.href = gstatus === 401 ? '#/account/login' : '#/plus';
+            link.setAttribute('data-act', 'close');
+            link.textContent = gstatus === 401 ? '로그인하기' : '플러스 혜택 보기';
+            ans.appendChild(link);
+            ans.setAttribute('aria-busy', 'false');
+          } else {
+            // 유실된 자리를 감추지 않는다 — 안내 + 같은 장에서 이어 쓰는 버튼
+            ans.innerHTML = '<p class="sagye-lost">…(정원의 연결이 흐려져 잠시 후 이어집니다)</p>';
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'btn ghost small';
+            retryBtn.textContent = '다시 이어 쓰기';
+            retryBtn.addEventListener('click', function () {
+              retryBtn.disabled = true;
+              runQuery({ turn: el });
+            });
+            ans.appendChild(retryBtn);
+            ans.setAttribute('aria-busy', 'false');
+          }
         } finally {
           if (submitBtn) {
             submitBtn.disabled = false;

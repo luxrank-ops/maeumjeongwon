@@ -26,10 +26,21 @@ function startTestServer() {
     const server = http.createServer(app);
     server.listen(0, '127.0.0.1', () => {
       const base = `http://127.0.0.1:${server.address().port}`;
+      // /api/ai/* 는 세션 토큰이 필수(시나리오 A) — 테스트 서버도 첫 요청 전에 토큰을 받아 둔다
+      let sessionToken = '';
+      async function authHeaders() {
+        if (!sessionToken) {
+          const r = await fetch(base + '/api/session', { method: 'POST' });
+          const d = await r.json();
+          sessionToken = d.token || '';
+        }
+        return sessionToken ? { Authorization: 'Bearer ' + sessionToken } : {};
+      }
       async function post(url, body) {
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, await authHeaders());
         const res = await fetch(base + url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(body || {})
         });
         return { status: res.status, body: await res.json() };
