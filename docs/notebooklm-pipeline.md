@@ -8,7 +8,7 @@
 
 ### 1단계: 사경첩 멀티턴 + 다중 소스 RAG · 출처 인용
 - **공용 엔진**: `server/ai-notebook.js` (Node `server/ai.js`와 Cloudflare Worker `worker/ai.js`가 공유)
-- **통합 코퍼스**: `temples`(65곳) + `stories`(심화 스토리 9편) + `fengshui`(풍수 대백과 18편) + `prayer`(예절·공식 출처) + `traditional`(전통사찰 991곳) + **옵트인 내 수첩 메모**
+- **통합 코퍼스**: `temples`(큐레이션 사찰 65곳) + `stories`(심화 스토리 9편) + `fengshui`(풍수 대백과 18편) + `prayer`(예절·공식 출처) + `traditional`(전국 전통사찰 991곳) + **옵트인 내 수첩 메모**
 - **응답 보강**: `citations`(내부 라우트 또는 검증된 외부 출처 URL), `followUps`(이어 묻기 질문), `needsVerification`(`확인 필요` 배지), 멀티턴 대화 이력(`history`, 최근 6턴)
 - **사경첩 UI** (`js/features.js` `AICounsel` + `css/sagye.css`): 범위 토글(`전체 도량` / `이 사찰 집중` / `내 수첩 포함(옵트인)`), 인용 배지, 이어 묻기 칩
 

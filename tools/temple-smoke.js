@@ -24,7 +24,7 @@ const pubPem = publicKey.export({ type: 'spki', format: 'pem' });
   const traditional = loadTraditionalTemples();
   const curatedIds = new Set(curated.map(temple => temple.id));
   const text = value => typeof value === 'string' && value.trim().length > 0;
-  ok(curated.length >= 61, `curated temple collection has ${curated.length} entries (minimum 61)`);
+  ok(curated.length >= 65, `curated temple collection has ${curated.length} entries (minimum 65)`);
   ok(curatedIds.size === curated.length && curated.every(temple =>
     text(temple.id) && text(temple.name) && text(temple.sido) && text(temple.sgg) && text(temple.addr) &&
     Number.isFinite(temple.lat) && temple.lat >= -90 && temple.lat <= 90 &&

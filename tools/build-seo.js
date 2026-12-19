@@ -6,11 +6,15 @@ const path = require('path');
 const { listStories } = require('../server/content/stories');
 const { listTemples } = require('../server/content/temples');
 const { publicStory } = require('../server/content/project');
+const { getSiteCounts } = require('../server/content/counts');
 const site = require('../config/site');
 
 const DEFAULT_OUT = path.join(__dirname, '..', 'seo-out');
 // 정적 페이지가 부르는 자산의 캐시 버전 — index.html·js/lib/loader.js(VERSION)·sw.js(CACHE_NAME)와 함께 올린다.
-const ASSET_V = '20261220ai1';
+const ASSET_V = '20261220cnt1';
+
+// 사찰 수 단일 출처 — 데이터에서 센 값(큐레이션 / 전국 전통사찰)을 메타·본문·바닥글에 그대로 쓴다.
+const SITE_COUNTS = getSiteCounts();
 
 const ADS_PUB_RE = /^pub-\d{16}$/;
 const ADS_SLOT_RE = /^\d{6,}$/;
@@ -106,7 +110,7 @@ ${gaMeta}${jsonLd}${adLoader}${analyticsJs}<link rel="stylesheet" href="/css/sty
 ${body}
 ${adBlock}
 <footer style="margin-top:24px;padding-top:12px;border-top:1px solid #e3d8c4;font-size:.85em;color:#7a6f62">
-  <nav aria-label="사이트 지도" style="margin-bottom:6px"><a href="/temples/">전체 사찰 목록</a> · <a href="/stories/">사찰 이야기</a></nav>
+  <nav aria-label="사이트 지도" style="margin-bottom:6px"><a href="/temples/">큐레이션 사찰 ${SITE_COUNTS.curated}곳</a> · <a href="/#/explore/all">전국 전통사찰 ${SITE_COUNTS.traditional}곳</a> · <a href="/stories/">사찰 이야기 ${SITE_COUNTS.stories}편</a></nav>
   <a href="/#/home">🪷 절로가 앱으로 열기</a>${settingsLink}
 </footer>
 </main>
@@ -185,7 +189,7 @@ ${siblings.length ? `<section class="card"><h2>${esc(t.sido)}의 다른 사찰</
           '@type': 'BreadcrumbList',
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: '절로가', item: `${base}/` },
-            { '@type': 'ListItem', position: 2, name: '전체 사찰 목록', item: `${base}/temples/` },
+            { '@type': 'ListItem', position: 2, name: `큐레이션 사찰 ${SITE_COUNTS.curated}곳`, item: `${base}/temples/` },
             { '@type': 'ListItem', position: 3, name: t.name, item: `${base}/temple/${t.id}/` }
           ]
         }
@@ -205,18 +209,19 @@ function templesHub(temples, base, ads, ga = null) {
   }
   const order = [...groups.keys()].sort((a, b) => groups.get(b).length - groups.get(a).length);
   const body = `<article>
-<h1>전국 사찰 목록</h1>
-<p>기원·전해지는 이야기·방문 정보를 정리한 사찰 ${temples.length}곳입니다. 이름을 누르면 그 사찰의 이야기 페이지로 갑니다.</p>
+<h1>전국 사찰 목록 <span class="sub">큐레이션 ${temples.length}곳</span></h1>
+<p>기원·전해지는 이야기·방문 정보를 정리한 <b>큐레이션 사찰 ${temples.length}곳</b>입니다. 이름을 누르면 그 사찰의 이야기 페이지로 갑니다.</p>
+<p class="sub">문화체육관광부 「전통사찰 현황」에 등재된 <b>전국 전통사찰 ${SITE_COUNTS.traditional}곳</b> 전체 목록은 따로 있어요 — <a href="/#/explore/all">앱에서 전통사찰 ${SITE_COUNTS.traditional}곳 찾아보기 →</a></p>
 ${order.map(sido => `<section class="card"><h2>${esc(sido)} <span class="sub">${groups.get(sido).length}곳</span></h2><ul>${groups.get(sido).map(t => `<li><a href="/temple/${encodeURIComponent(t.id)}/">${esc(t.name)}</a> <span class="sub">${esc(t.sgg || '')} ${esc(t.mountain || '')}</span></li>`).join('')}</ul></section>`).join('')}
 <p><a class="btn small" href="/stories/">사찰 이야기 모음 보기 →</a></p>
 </article>`;
   return page({
-    base, urlPath: '/temples/', title: '전국 사찰 목록', desc: `전국 사찰 ${temples.length}곳의 기원·전설·방문 정보 목록`, body, ads, ga,
+    base, urlPath: '/temples/', title: `전국 사찰 목록 (큐레이션 ${temples.length}곳)`, desc: `큐레이션 사찰 ${temples.length}곳의 기원·전설·방문 정보 목록 · 전국 전통사찰 ${SITE_COUNTS.traditional}곳 안내`, body, ads, ga,
     track: { page: 'temples', item: 'all' },
     ld: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: '전국 사찰 목록',
+      name: `큐레이션 사찰 ${temples.length}곳 · 전국 전통사찰 ${SITE_COUNTS.traditional}곳`,
       about: '한국 사찰',
       hasPart: temples.map(t => ({ '@type': 'BuddhistTemple', name: t.name, url: `${base}/temple/${t.id}/` }))
     }

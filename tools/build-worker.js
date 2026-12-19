@@ -45,9 +45,12 @@ function buildContent() {
   const { listStories, listSoon } = require('../server/content/stories');
   const { loadTraditionalTemples } = require('../server/content/traditional');
   const { getFengshuiData, getPrayerData } = require('../server/content/corpus');
+  const { getSiteCounts } = require('../server/content/counts');
 
   const payload = {
     generatedAt: new Date().toISOString(),
+    // 화면·API 가 쓰는 사찰 수 단일 출처 — 배열 길이에서 센다(하드코딩 금지)
+    counts: getSiteCounts(),
     temples: listTemples(),
     stories: listStories(),
     soon: listSoon(),
@@ -59,7 +62,7 @@ function buildContent() {
   fs.mkdirSync(path.dirname(OUT_JSON), { recursive: true });
   fs.writeFileSync(OUT_JSON, JSON.stringify(payload));
   const kb = Math.round(fs.statSync(OUT_JSON).size / 1024);
-  console.log(`content.json: 사찰 ${payload.temples.length}곳 · 스토리 ${payload.stories.length}편 · 전통사찰 ${payload.traditional.length}곳 (${kb}KB)`);
+  console.log(`content.json: 큐레이션 ${payload.counts.curated}곳 · 전국 전통사찰 ${payload.counts.traditional}곳 · 스토리 ${payload.counts.stories}편 (${kb}KB)`);
 }
 
 function buildDist() {

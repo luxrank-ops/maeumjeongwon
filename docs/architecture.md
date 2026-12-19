@@ -51,8 +51,8 @@ index.html ──▶ css/style.css ──▶ js/lib/loader.js ──▶ [핵심]
 | `js/app/map.js` | 사찰 목록·클러스터 지도 UI | 지도·순례 화면에서 (4.1KB) |
 | `js/features.js` | 9대 기능 모듈(PWA·날씨·내비·완주증·템플스테이·합성음·명상·i18n·도슨트·AI 상담) | 모든 라우트에서 첫 렌더 뒤(SOFT) |
 | `js/planner-reco.js` | 추천 계획 엔진(순수 계산, DOM 없음) | 처음 |
-| `js/data-temples.js` | 상세 사찰 65곳(+`THEMES`·`LIST_LABELS`) | 처음 |
-| `js/data-stories.js` 등 나머지 `data-*` | 스토리·기도·전통사찰 991곳·풍수 대백과 | 그 화면에서 |
+| `js/data-temples.js` | 큐레이션 사찰 65곳(+`THEMES`·`LIST_LABELS`) | 처음 |
+| `js/data-stories.js` 등 나머지 `data-*` | 스토리·기도·전국 전통사찰 991곳·풍수 대백과 | 그 화면에서 |
 | `vendor/leaflet.*` | 지도 라이브러리 1.9.4 | 지도 화면에서 |
 | `js/analytics.js`, `js/config.js` | 익명 통계, 앱 설정 | 처음 (합쳐 8KB) |
 | `sw.js` | 오프라인 캐시(첫 설치 = 셸만, 지연 자산은 뒤에서 채움) | 서비스워커 |

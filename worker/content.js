@@ -30,6 +30,15 @@ export function listTemples() {
   return temples;
 }
 
+// 사이트 집계 — content.json 의 실제 배열 길이에서 센다(단일 출처).
+export function getSiteCounts() {
+  return {
+    curated: temples.length,
+    traditional: traditional.length,
+    stories: stories.length
+  };
+}
+
 export function findTemple(id) {
   return templeById.get(id) || null;
 }

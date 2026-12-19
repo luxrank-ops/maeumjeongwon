@@ -232,11 +232,12 @@ function loadApp(opts = {}) {
   if (opts.eagerData !== false) windowObj.L = L;
   vm.createContext(sandbox);
 
-  // index.html과 같은 순서: loader → 핵심 데이터 → config → analytics → app.
+  // index.html과 같은 순서: loader → 사이트 집계 → 핵심 데이터 → config → analytics → app.
   // 기능 묶음과 화면별 데이터는 앱 셸이 그려진 뒤 로더가 받는다.
   const EAGER = [
     'js/lib/loader.js',
     'js/data-temples.js',
+    'js/site-counts.js',
     'js/planner-reco.js',
     // 사경 리포트(지연 모듈) — 화면을 동기적으로 검사하기 위해 미리 넣는다
     'js/app/report.js',
@@ -347,6 +348,27 @@ test('핵심 화면(홈·탐색 테마·플러스·리포트·플래너)이 런�
     assert.ok(html.length > 80, `${hash} 본문이 비어 있지 않아야 함`);
     assert.match(html, re, `${hash} 에 기대 문구가 있어야 함`);
   }
+});
+
+test('사찰 수 표기: 홈·탐색은 단일 출처 집계로 큐레이션 65곳과 전국 전통사찰 991곳을 분리해 보여 준다', () => {
+  // 지연 데이터(전통사찰 110KB)를 받기 전에도 홈은 개수를 말할 수 있어야 한다 → site-counts.js
+  const lazy = loadApp({ eagerData: false });
+  const homeFirst = lazy.go('#/home');
+  assert.equal(lazy.loadedScripts().includes('js/data-traditional.js'), false, '홈 첫 그림은 전통사찰 데이터를 기다리지 않는다');
+  assert.match(homeFirst, /큐레이션 사찰 65곳/);
+  assert.match(homeFirst, /전국 전통사찰 991곳/);
+  assert.match(homeFirst, /사찰 도감/, '홈 도감 카드');
+
+  const exploreFirst = lazy.go('#/explore');
+  assert.match(exploreFirst, /큐레이션 65곳 · 전국 전통사찰 991곳/);
+
+  // 데이터가 도착한 뒤에도 같은 숫자(배열 길이와 집계가 일치)
+  const eager = loadApp();
+  const explore = eager.go('#/explore');
+  assert.match(explore, /큐레이션 65곳 · 전국 전통사찰 991곳/);
+  const all = eager.go('#/explore/all');
+  assert.match(all, /991곳 수록/);
+  assert.match(all, /991곳 전체 목록이에요/);
 });
 
 test('요금제 카드는 월간·연간 키를 문자 한 글자로 잘리지 않고 그린다', () => {
@@ -537,10 +559,10 @@ test('탐색 검색은 탭 위에 항상 있고, 검색어가 주소·결과에 
     assert.ok(html.indexOf('id="eq"') < html.indexOf('class="seg"'), `${hash} 검색칸이 탭보다 위여야 함`);
   }
 
-  // 수록 사찰 검색: '해인사'는 걸리고 '없는절'은 안 걸린다
+  // 큐레이션 사찰 검색: '해인사'는 걸리고 '없는절'은 안 걸린다
   const hit = go('#/explore/list/해인사');
   assert.match(hit, /해인사/);
-  assert.equal(hit.includes('전체 수록 사찰'), false, '검색 중에는 전체 목록을 늘어놓지 않는다');
+  assert.equal(hit.includes('전체 큐레이션 사찰'), false, '검색 중에는 전체 목록을 늘어놓지 않는다');
   const miss = go('#/explore/list/없는절이름');
   assert.match(miss, /못 찾았어요/);
   assert.match(miss, /#\/explore\/all\/.*%E.*|#\/explore\/all\//, '못 찾으면 991곳으로 넘어가는 길을 준다');
@@ -746,7 +768,7 @@ test('로더: 스크립트는 왔지만 모듈이 없으면 실패로 보고, �
 
 test('서비스 워커: 코드·스타일은 네트워크 우선, 잘못된 형식은 캐시하지 않는다', () => {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /maeumjeongwon-v24/, '캐시 이름을 올려 구 캐시를 지운다');
+  assert.match(sw, /maeumjeongwon-v25/, '캐시 이름을 올려 구 캐시를 지운다');
   assert.match(sw, /CODE_RE/, '코드·스타일 판별식이 있어야 함');
   assert.match(sw, /fetch\(req\)\s*\n?\s*\.then\(res => \{[\s\S]{0,200}?cacheable\(req, res\)/,
     '코드 요청은 네트워크 응답을 먼저 쓰고, 형식이 맞을 때만 캐시한다');
