@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "node server.js",
-    "build": "node tools/build-seo.js && node tools/build-worker.js",
+    "build": "node tools/build-counts.js && node tools/build-seo.js && node tools/build-worker.js",
+    "build:counts": "node tools/build-counts.js",
     "build:seo": "node tools/build-seo.js",
     "build:worker": "node tools/build-worker.js",
     "dev:worker": "wrangler dev",

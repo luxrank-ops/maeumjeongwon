@@ -32,6 +32,14 @@
   // 기도·기운 이야기를 다루는 테마는 '전해지는 이야기'라는 안내를 함께 붙인다
   const CAUTION_THEMES = ['wish', 'energy', 'prayer', 'fengshui'];
 
+  // 사찰 수 단일 출처 — 생성 집계(window.MJ_SITE_COUNTS)를 우선 읽고, 없으면 로드된 전통사찰 배열을 센다.
+  function traditionalCount() {
+    const c = (typeof window !== 'undefined' && window.MJ_SITE_COUNTS) || {};
+    if (c.traditional) return c.traditional;
+    const tr = (typeof window !== 'undefined' && (window.TRADITIONAL_TEMPLES || window.TRADITIONAL_TEMPLATES)) || [];
+    return tr.length;
+  }
+
   function km(a, b) {
     const R = 6371, rad = x => x * Math.PI / 180;
     const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
@@ -194,7 +202,8 @@
 
     let pool = sido ? all.filter(t => t.sido === sido) : all.slice();
     if (sido && !pool.length) {
-      notices.push(`「${sido}」에서 추천에 쓸 수 있는 주요 사찰 정보가 아직 없어 전국 사찰에서 골랐어요. '사찰 추가하기'로 전통사찰 991곳 중 원하는 곳을 직접 넣을 수도 있어요.`);
+      const tradN = traditionalCount();
+      notices.push(`「${sido}」에서 추천에 쓸 수 있는 주요 사찰 정보가 아직 없어 전국 사찰에서 골랐어요. '사찰 추가하기'로 ${tradN ? `전통사찰 ${tradN}곳` : '전통사찰'} 중 원하는 곳을 직접 넣을 수도 있어요.`);
       pool = all.slice();
     }
 

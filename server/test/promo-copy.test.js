@@ -20,7 +20,8 @@ test('홍보글·주소: 새 Cloudflare Workers 주소와 홍보 문구가 함�
   assert.match(app, /const PROMO_URL = 'https:\/\/maeumjeongwon\.luxrank\.workers\.dev'/, '복사할 주소는 새 Cloudflare Workers 주소여야 한다');
   for (const line of [
     '머리 복잡할 때, 조용한 절에 다녀오고 싶은 날 있으시죠? 🌿',
-    '전국 991개 전통사찰을 한눈에 보고 마음을 쉬어가는 [마음정원(절로가)]이에요.',
+    // 사찰 수는 하드코딩하지 않고 단일 출처 집계(traditionalCount)를 끼워 쓴다
+    '`전국 ${traditionalCount()}개 전통사찰을 한눈에 보고 마음을 쉬어가는 [마음정원(절로가)]이에요.`',
     '✔ 내 상황에 딱 맞는 3문항 맞춤 사찰 추천',
     '✔ 사찰별 이야기·풍수 정보부터 사경첩·마음 상담까지 무료 이용!',
     '이번 주말 드라이브·산책 코스 찾으실 때 한번 들러 보세요 👇'

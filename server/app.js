@@ -10,6 +10,7 @@ const ssv = require('./ssv');
 const { listStories, findStory, listSoon } = require('./content/stories');
 const { findTemple } = require('./content/temples');
 const { listTraditional, findTraditionalByNo } = require('./content/traditional');
+const { getSiteCounts } = require('./content/counts');
 const { publicStory, fullStory, templeExtras } = require('./content/project');
 const { createStore } = require('./store');
 const { generateCounsel, generateDocentDialogue, generateNotebookReport, parsePlanIntent, getAiConfig } = require('./ai');
@@ -410,7 +411,12 @@ function createApp(opts = {}) {
     res.json(Object.assign({ unlocked }, templeExtras(t, unlocked)));
   });
 
-  // 전통사찰 현황 (2026.6.1. 현재) 991곳 조회 API
+  // 사이트 집계 — 화면·SEO·클라이언트가 쓰는 사찰 수 단일 출처(큐레이션 / 전국 전통사찰)
+  app.get('/api/counts', (req, res) => {
+    res.json(Object.assign({ ok: true }, getSiteCounts()));
+  });
+
+  // 전통사찰 현황 (2026.6.1. 현재) 전체 조회 API
   app.get('/api/traditional-temples', (req, res) => {
     const { sido, sgg, order, q } = req.query || {};
     const items = listTraditional({ sido, sgg, order, q });

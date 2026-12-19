@@ -9,7 +9,7 @@ import identity from '../server/identity.js';
 import { createAccounts } from '../server/auth.js';
 import { createBoard, CATEGORIES } from '../server/board.js';
 import { publicStory, fullStory, templeExtras } from '../server/content/project.js';
-import { findTemple, listStories, findStory, listSoon, listTraditional, findTraditionalByNo } from './content.js';
+import { findTemple, listStories, findStory, listSoon, listTraditional, findTraditionalByNo, getSiteCounts } from './content.js';
 import { generateCounsel, generateDocentDialogue, generateNotebookReport, parsePlanIntent, getAiConfig } from './ai.js';
 import { createD1Adapter, ensureSchema } from './db.js';
 import { Store } from './store.js';
@@ -347,7 +347,12 @@ export async function handleApi(request, env, ctx, url) {
     return json(Object.assign({ unlocked }, templeExtras(t, unlocked)));
   }
 
-  // ── 전통사찰 현황 991곳 ──
+  // ── 사이트 집계 — 사찰 수 단일 출처 ──
+  if (path === '/api/counts' && method === 'GET') {
+    return json(Object.assign({ ok: true }, getSiteCounts()));
+  }
+
+  // ── 전통사찰 현황 전체 ──
   if (path === '/api/traditional-temples' && method === 'GET') {
     const q = url.searchParams;
     const items = listTraditional({

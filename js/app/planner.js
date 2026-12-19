@@ -19,6 +19,10 @@
       S, save, render, toast, esc, today, haversine, resolveTemple, visited, openModal,
       TEMPLES, THEMES, MISSIONS, TRAD, SIDO_ORDER, MJAnalytics, PLAN_RECO
     } = ctx;
+    // 사찰 수 단일 출처 — js/app.js 와 마찬가지로 생성 집계(window.MJ_SITE_COUNTS)를 읽는다.
+    const SITE_COUNTS = root.MJ_SITE_COUNTS || {};
+    const CURATED_COUNT = SITE_COUNTS.curated || TEMPLES.length;
+    const tradCount = () => SITE_COUNTS.traditional || TRAD.length;
     // 상단 전환 탭(수첩 ↔ 계획 ↔ 리포트)은 셸이 만든다. 없으면(옛 셸)에는 아무것도 그리지 않는다.
     const hubSwitch = typeof ctx.hubSwitch === 'function' ? ctx.hubSwitch : () => '';
 
@@ -782,7 +786,7 @@
           <div id="draftStopList">${draftStopsHtml(sum)}</div>
 
           <div class="card panel-soft" style="margin-top:8px">
-            <div class="row between"><b>사찰 추가하기 (전통사찰 991곳 전체 지원)</b><button type="button" class="btn ghost small" data-act="draft-optimize">✨ 동선 순서 자동 정렬</button></div>
+            <div class="row between"><b>사찰 추가하기 (큐레이션 ${CURATED_COUNT}곳 · 전국 전통사찰 ${tradCount()}곳 전체 지원)</b><button type="button" class="btn ghost small" data-act="draft-optimize">✨ 동선 순서 자동 정렬</button></div>
             <div class="row" style="margin-top:6px">
               <select id="addTempleFilter" style="max-width:105px">
                 <option value="">전체 지역</option>

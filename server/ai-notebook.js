@@ -37,7 +37,7 @@ function tokenize(text) {
     .filter(w => w.length >= 2);
 }
 
-// 다중 소스 RAG 검색 — 사찰 65 + 심화 스토리 9 + 풍수 대백과 18 + 기도 예절/출처 + 전통사찰 991
+// 다중 소스 RAG 검색 — 큐레이션 사찰 + 심화 스토리 + 풍수 대백과 + 기도 예절/출처 + 전국 전통사찰
 function retrieveSources({ prompt, mood, templeId, temples = [], stories = [], fengshui = null, prayer = null, traditional = [], includeNotes = false, notes = [] }) {
   const q = `${prompt || ''} ${mood || ''}`.trim();
   const qLower = q.toLowerCase();
@@ -116,7 +116,7 @@ function retrieveSources({ prompt, mood, templeId, temples = [], stories = [], f
     }
   }
 
-  // 3) 전통사찰 991곳 중 큐레이션에 없는 사찰을 직접 질문한 경우 — 확인 필요 표기
+  // 3) 전국 전통사찰 중 큐레이션에 없는 사찰을 직접 질문한 경우 — 확인 필요 표기
   let hasUnverifiedTraditional = false;
   if (!focusTemple && Array.isArray(traditional) && traditional.length) {
     const curatedNames = new Set(temples.map(t => t.name));

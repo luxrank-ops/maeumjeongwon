@@ -10,6 +10,18 @@
   const FENGSHUI_ATLAS = { regions: [], entries: [] };
   const FENGSHUI_MATRIX = [], FENGSHUI_VISIT_TIPS = [];
   const TRAD = [], RAW_STORIES = [], STORY_SOON = [], STORIES = [];
+  /* 사찰 수 단일 출처 — tools/build-counts.js 가 js/data-*.js 에서 세어 만든 window.MJ_SITE_COUNTS 를 읽는다.
+   * 화면 문구에 65·991 같은 숫자를 직접 적지 않는다. (전체 데이터가 아직 없을 때도 개수를 말할 수 있게)
+   *   큐레이션 사찰 = 상세 정보를 정리한 js/data-temples.js
+   *   전국 전통사찰 = 문화체육관광부 「전통사찰 현황」 js/data-traditional.js */
+  const SITE_COUNTS = window.MJ_SITE_COUNTS || {};
+  // 첫 화면에는 js/data-temples.js(기본 59곳)만 먼저 오고, 기도·풍수 데이터가 더해 65곳이 된다.
+  // 따라서 화면 숫자는 중간 상태인 TEMPLES.length 가 아니라 완성 데이터에서 센 집계를 쓴다.
+  const CURATED_COUNT = SITE_COUNTS.curated || TEMPLES.length;
+  const traditionalCount = () => SITE_COUNTS.traditional || TRAD.length;
+  const storyCount = () => SITE_COUNTS.stories || STORIES.length;
+  const curatedLabel = () => `큐레이션 사찰 ${CURATED_COUNT}곳`;
+  const traditionalLabel = () => `전국 전통사찰 ${traditionalCount()}곳`;
   let tradByNo = {};
   let PRAYER_CRITERIA = [];
   let PRAYER_LIMITATIONS = [];
@@ -27,7 +39,7 @@
   const addrToFeaturedId = Object.fromEntries(TEMPLES.map(t => [t.addr, t.id]));
 
   /* ---------- 지연 로딩 데이터 채우기 ----------
-   * 무거운 데이터(지도 162KB · 전통사찰 991곳 110KB · 스토리/기도/풍수)는 첫 화면에서 받지 않는다.
+   * 무거운 데이터(지도 162KB · 전통사찰 전체 목록 110KB · 스토리/기도/풍수)는 첫 화면에서 받지 않는다.
    * js/lib/loader.js가 화면에 맞춰 내려 주면 여기서 아래 그릇을 '비우고 다시 채운다'.
    * 배열·객체는 참조를 유지한 채 채우므로 화면 코드는 이름을 그대로 쓰면 된다.
    */
@@ -585,7 +597,7 @@
   const PROMO_TEXT = [
     '머리 복잡할 때, 조용한 절에 다녀오고 싶은 날 있으시죠? 🌿',
     '',
-    '전국 991개 전통사찰을 한눈에 보고 마음을 쉬어가는 [마음정원(절로가)]이에요.',
+    `전국 ${traditionalCount()}개 전통사찰을 한눈에 보고 마음을 쉬어가는 [마음정원(절로가)]이에요.`,
     '✔ 내 상황에 딱 맞는 3문항 맞춤 사찰 추천',
     '✔ 사찰별 이야기·풍수 정보부터 사경첩·마음 상담까지 무료 이용!',
     '',
@@ -658,7 +670,7 @@
     { id: 'unesco', icon: '🌏', name: '유네스코 산사 7곳', ids: ['tongdosa', 'buseoksa', 'bongjeongsa', 'beopjusa', 'magoksa', 'seonamsa', 'daeheungsa'], reward: '세계유산 배지' },
     { id: 'gwaneum', icon: '🌊', name: '3대 관음성지', ids: ['naksansa', 'bomunsa', 'boriam'], reward: '관음 배지' },
     { id: 'jeokmyeol', icon: '✨', name: '5대 적멸보궁', ids: ['tongdosa', 'sangwonsa', 'jeongamsa', 'bongjeongam', 'beopheungsa'], reward: '보궁 배지' },
-    { id: 'hundred', icon: '📿', name: '100대 사찰 순례', target: 100, reward: '최종 인증서', note: '현재 MVP 수록 ' + TEMPLES.length + '곳 · 100대 목록은 선정 기준 확정 후 추가' },
+    { id: 'hundred', icon: '📿', name: '100대 사찰 순례', target: 100, reward: '최종 인증서', note: '현재 MVP 큐레이션 ' + CURATED_COUNT + '곳 · 100대 목록은 선정 기준 확정 후 추가' },
     { id: 'month', icon: '🗓️', name: '이번 달 챌린지', monthly: 2, reward: '포인트 2배(예정)' }
   ];
   function missionProgress(m) {
@@ -705,7 +717,7 @@
   // 단품 보유 판정은 서버 목록(ME.packs)만 본다
   const owns = id => (ME.packs || []).includes(id) || (isPlus() && storeById[id] && storeById[id].plus);
   const PLUS_BENEFITS = [
-    ['사찰 탐색·지도·전통사찰 991곳 검색', true, true],
+    [`사찰 탐색·지도·${traditionalLabel()} 검색`, true, true],
     ['GPS 방문 인증·기본 스탬프·108 염주·등급·도감·미션', true, true],
     ['사찰별 기본 전설 1편 · 기도 안내·예절 · 출처', true, true],
     ['사찰 수첩 · 오늘의 마음 처방전', true, true],
@@ -1268,7 +1280,7 @@
     </section>`;
 
     const featTiles = `<nav class="feat-grid home-shortcuts" aria-label="핵심 바로가기">
-      <a class="feat" href="#/explore"><span class="tile t-blue">${ic('compass')}</span><b>사찰·풍수 찾기</b><small>991곳 · 테마·지역</small></a>
+      <a class="feat" href="#/explore"><span class="tile t-blue">${ic('compass')}</span><b>사찰·풍수 찾기</b><small>${traditionalLabel()} · 테마·지역</small></a>
       <a class="feat" href="#/map"><span class="tile t-green">${ic('map')}</span><b>주변 사찰 지도</b><small>가까운 절 찾기</small></a>
       <a class="feat" href="#/missions"><span class="tile t-orange">${ic('stamp')}</span><b>순례·도감</b><small>도장 ${v.size}곳 · 염주 ${beads()}</small></a>
       <a class="feat" href="#/journal"><span class="tile t-yellow">${ic('book')}</span><b>수첩·계획</b><small>${tripN ? `계획 ${tripN}건 · 기록` : '기록 · 동선 짜기'}</small></a>
@@ -1301,7 +1313,7 @@
 
     const dexCard = `<section class="card dex-card">
       <div class="dex-head"><span class="tile t-yellow">${ic('book')}</span><div><h2>사찰 도감</h2><p class="sub">이야기 사찰 · 전통사찰 검색과 내 도장 모으기</p></div></div>
-      <p class="dex-count"><span class="num">수록 사찰 ${TEMPLES.length}곳</span> · <span class="num">전통사찰 991곳</span> · <span class="num">내 도장 ${v.size}곳</span></p>
+      <p class="dex-count"><span class="num">${curatedLabel()}</span> · <span class="num">${traditionalLabel()}</span> · <span class="num">내 도장 ${v.size}곳</span></p>
       <div class="btn-group"><a class="btn" href="#/dex">${ic('stamp')} 도감 열기</a><a class="btn ghost" href="#/explore/all">${ic('search')} 전통사찰 찾기</a></div>
     </section>`;
 
@@ -1371,19 +1383,19 @@
     if (!k) return true;
     return [r.name, r.sido, r.sgg, r.addr, r.order, String(r.no)].join(' ').toLowerCase().indexOf(k) > -1;
   }
-  // 수록 사찰에서 못 찾았을 때 '끝'이라고 말하지 않는다 — 991곳 전체로 넘어가는 길을 알려 준다
+  // 큐레이션 사찰에서 못 찾았을 때 '끝'이라고 말하지 않는다 — 전국 전통사찰 전체로 넘어가는 길을 알려 준다
   function tradHint(query, n) {
     if (!query) return '';
     const href = `#/explore/all/${encodeURIComponent(query)}`;
-    if (n) return `<p class="notice" style="margin:10px 0 0">수록 사찰에서 ${n}곳을 찾았어요. <a href="${href}">전통사찰 991곳에서 '${esc(query)}' 더 찾기 →</a></p>`;
-    return `<div class="empty">${ic('search')}<b>수록 사찰에서 '${esc(query)}'을 못 찾았어요</b><p>문화체육관광부 「전통사찰 현황」 991곳 전체에서는 찾을 수 있어요.</p><a class="btn" style="text-decoration:none" href="${href}">전통사찰 991곳에서 찾기</a></div>`;
+    if (n) return `<p class="notice" style="margin:10px 0 0">큐레이션 사찰에서 ${n}곳을 찾았어요. <a href="${href}">${traditionalLabel()}에서 '${esc(query)}' 더 찾기 →</a></p>`;
+    return `<div class="empty">${ic('search')}<b>큐레이션 사찰에서 '${esc(query)}'을 못 찾았어요</b><p>문화체육관광부 「전통사찰 현황」 ${traditionalCount()}곳 전체에서는 찾을 수 있어요.</p><a class="btn" style="text-decoration:none" href="${href}">${traditionalLabel()}에서 찾기</a></div>`;
   }
   function exploreBody(tab, facet, query) {
     if (tab === 'all') {
       const orders = [...new Set(TRAD.map(r => r.order))].sort();
       return `<section class="card hero data-note">
-        <div class="row between"><span class="section-kicker">${ic('file')} 공식 데이터</span><span class="tag ok">${TRAD.length}곳 수록</span></div>
-        <p class="sub" style="margin:6px 0 0">「전통사찰 현황」(2026.6.1. 현재) 991곳 전체 목록이에요. 사찰을 누르면 상세 주소·종단을 보고, <b>여행 계획·수첩·방문 인증</b>에 바로 쓸 수 있어요.</p>
+        <div class="row between"><span class="section-kicker">${ic('file')} 공식 데이터</span><span class="tag ok">${traditionalCount()}곳 수록</span></div>
+        <p class="sub" style="margin:6px 0 0">「전통사찰 현황」(2026.6.1. 현재) ${traditionalCount()}곳 전체 목록이에요. 사찰을 누르면 상세 주소·종단을 보고, <b>여행 계획·수첩·방문 인증</b>에 바로 쓸 수 있어요.</p>
       </section>
       <div class="searchbar">
         <select id="ts" class="filter-sel" aria-label="시·도 필터"><option value="">전체 시·도</option>${SIDO_ORDER.map(s => `<option value="${esc(s)}">${esc(s)} (${TRAD.filter(r => r.sido === s).length})</option>`).join('')}</select>
@@ -1401,7 +1413,7 @@
         const items = TEMPLES.filter(t => t.lists.includes(k));
         const m = MISSIONS.find(x => x.id === k);
         return `<section class="card"><h2>${name} <span class="sub">${items.length}곳</span></h2>${m && m.note ? `<p class="notice">${m.note}</p>` : ''}<div class="tlist">${items.map(t => templeItem(t)).join('')}</div></section>`;
-      }).join('') + `<section class="card"><h2>전체 수록 사찰 <span class="sub">${TEMPLES.length}곳</span></h2><div class="tlist">${TEMPLES.map(t => templeItem(t)).join('')}</div></section>`;
+      }).join('') + `<section class="card"><h2>전체 큐레이션 사찰 <span class="sub">${CURATED_COUNT}곳</span></h2><div class="tlist">${TEMPLES.map(t => templeItem(t)).join('')}</div></section>`;
     }
     if (tab === 'theme') {
       const cur = facet || 'energy';
@@ -1425,7 +1437,7 @@
 
   function viewExplore(tab, arg, q) {
     tab = tab || 'list';
-    const tabs = [['list', '순위별'], ['theme', '테마별'], ['region', '지역별'], ['all', '전통사찰 991']];
+    const tabs = [['list', '순위별'], ['theme', '테마별'], ['region', '지역별'], ['all', `전통사찰 ${traditionalCount()}`]];
     const query = exploreQueryOf(tab, arg, q).trim();
     const facet = (tab === 'theme' || tab === 'region') ? (arg || '') : '';
     const qs = query ? '/' + encodeURIComponent(query) : '';
@@ -1433,7 +1445,7 @@
     const search = `<div class="searchbar explore-search">
         <span class="search-wrap">${ic('search')}<input id="eq" type="search" placeholder="사찰명 · 지역 · 테마 (예: 해인사, 경주, 단풍)" value="${esc(query)}" aria-label="사찰 검색" autocomplete="off" enterkeyhint="search" /></span>
       </div>`;
-    return `<div class="screen-head"><h1>사찰 탐색</h1><p class="sub"> 수록 ${TEMPLES.length}곳 · 전통사찰 ${TRAD.length}곳 · 이야기 ${STORIES.length}편</p></div>
+    return `<div class="screen-head"><h1>사찰 탐색</h1><p class="sub"> 큐레이션 ${CURATED_COUNT}곳 · 전국 전통사찰 ${traditionalCount()}곳 · 이야기 ${storyCount()}편</p></div>
       ${hubSwitch('find', '#/explore')}
       ${search}
       <nav class="seg" aria-label="탐색 방식">${tabs.map(([k, n]) => `<a class="${k === tab ? 'on' : ''}" style="text-decoration:none" href="#/explore/${k}${qs}"${k === tab ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
@@ -1522,7 +1534,7 @@
       const rows = TRAD.filter(r => (!sd || r.sido === sd) && (!od || r.order === od) && matchTrad(r, k));
       const shown = rows.slice(0, limit);
       const v = visited();
-      out.innerHTML = `<div class="row between" style="margin-bottom:6px"><span class="sub">검색 결과 <b>${rows.length}</b>곳 (전체 ${TRAD.length}곳)</span>${rows.length > limit ? `<span class="sub">앞 ${limit}곳 표시 중</span>` : ''}</div>
+      out.innerHTML = `<div class="row between" style="margin-bottom:6px"><span class="sub">검색 결과 <b>${rows.length}</b>곳 (전체 ${traditionalCount()}곳)</span>${rows.length > limit ? `<span class="sub">앞 ${limit}곳 표시 중</span>` : ''}</div>
       <div class="tlist">` + shown.map(r => {
         const featId = addrToFeaturedId[r.addr];
         const targetId = featId || r.id;
@@ -1717,7 +1729,7 @@
         <li><a href="#/journal/new/${t.id}">${ic('pencil')}<span><b>수첩에 남기기</b><span class="sub">날씨·다짐·사진 (이 기기에만)</span></span><span class="tail">${ic('chevron')}</span></a></li>
         <li><button data-act="plan-pick" data-id="${t.id}">${ic('calendar')}<span><b>여행 계획에 담기</b><span class="sub">경유 사찰·동선·거리</span></span><span class="tail">${ic('chevron')}</span></button></li>
         <li><a href="#/map/${t.id}">${ic('map')}<span><b>지도에서 보기</b><span class="sub">경내 범위·인근 사찰</span></span><span class="tail">${ic('chevron')}</span></a></li>
-        ${STORIES.some(x => x.tid === t.id) ? `<li><a href="#/story/${STORIES.find(x => x.tid === t.id).id}">${ic('book')}<span><b>심화 스토리</b><span class="sub">이 사찰을 길게 읽는 편</span></span><span class="tail">${isPlus() ? '읽기' : '첫 장 무료'}${ic('chevron')}</span></a></li>` : `<li><a href="#/explore/all">${ic('list')}<span><b>전통사찰 991 전체 목록</b><span class="sub">이 사찰의 등재 정보 확인</span></span><span class="tail">${ic('chevron')}</span></a></li>`}
+        ${STORIES.some(x => x.tid === t.id) ? `<li><a href="#/story/${STORIES.find(x => x.tid === t.id).id}">${ic('book')}<span><b>심화 스토리</b><span class="sub">이 사찰을 길게 읽는 편</span></span><span class="tail">${isPlus() ? '읽기' : '첫 장 무료'}${ic('chevron')}</span></a></li>` : `<li><a href="#/explore/all">${ic('list')}<span><b>${traditionalLabel()} 전체 목록</b><span class="sub">이 사찰의 등재 정보 확인</span></span><span class="tail">${ic('chevron')}</span></a></li>`}
         <li><button data-act="demo" data-id="${t.id}">${ic('stamp')}<span><b>데모로 인증</b><span class="sub">현장에 없어도 기능을 시험하는 기록 · '데모'로 표시돼요</span></span><span class="tail">${ic('chevron')}</span></button></li>
         <li><button data-act="offline" data-id="${t.id}">${ic('download')}<span><b>오프라인 저장</b><span class="sub">산중 통신 음영 대비${isPlus() ? '' : ' · 플러스'}</span></span><span class="tail">${S.offline.includes(t.id) && isPlus() ? '저장됨' : ic('chevron')}</span></button></li>
       </ul>
@@ -1818,7 +1830,7 @@
   }
   function viewMap() {
     mapMode = 'map'; mapActiveFilter = '';
-    return `<div class="screen-head map-head"><div><h1>사찰 지도</h1><p class="sub">수록 ${TEMPLES.length}곳 · 지도를 움직여 주변 사찰을 살펴보세요.</p></div><button class="btn soft small" data-act="locate">${ic('target')} 내 주변</button></div>
+    return `<div class="screen-head map-head"><div><h1>사찰 지도</h1><p class="sub">큐레이션 ${CURATED_COUNT}곳 · 지도를 움직여 주변 사찰을 살펴보세요.</p></div><button class="btn soft small" data-act="locate">${ic('target')} 내 주변</button></div>
       ${hubSwitch('find', '#/map')}
       <div class="map-controls">
         <div class="tabs" id="mapf" role="group" aria-label="사찰 분류"><button class="chip on" data-f="" aria-pressed="true">전체</button>${Object.entries(LL).map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="false">${n}</button>`).join('')}<button class="chip" data-f="visited" aria-pressed="false">방문한 곳</button></div>
@@ -1918,7 +1930,7 @@
     return cells.join('');
   }
   function viewDex() {
-    return `<a href="#/missions" class="backlink">${ic('back')} 순례</a><div class="screen-head"><h1>사찰 도감 ${visited().size}/100</h1><p class="sub">방문한 사찰만 도장이 찍히고, 나머지는 윤곽으로 보여요. ${TEMPLES.length}곳 수록 · 나머지는 100대 사찰 선정 후 공개.</p></div><div class="dex">${dexCells(100)}</div>`;
+    return `<a href="#/missions" class="backlink">${ic('back')} 순례</a><div class="screen-head"><h1>사찰 도감 ${visited().size}/100</h1><p class="sub">방문한 사찰만 도장이 찍히고, 나머지는 윤곽으로 보여요. ${curatedLabel()} 수록 · 나머지는 100대 사찰 선정 후 공개.</p></div><div class="dex">${dexCells(100)}</div>`;
   }
 
   // ---------- 사찰 수첩 ----------
@@ -1942,7 +1954,7 @@
     const extraOpt = (preT && preT.isTradOnly) ? `<option value="${esc(preT.id)}" selected>[${esc(preT.sido)} ${esc(preT.sgg)}] ${esc(preT.name)} (전통사찰 No.${preT.tradNo})</option>` : '';
     return `<a href="#/journal" class="sub" style="text-decoration:none">← 수첩</a><h1>수첩 쓰기</h1>
     <form id="jform" class="card">
-      <label>사찰 (주요 사찰 및 전통사찰 991곳)</label><select name="tid">${extraOpt}${TEMPLES.map(t => `<option value="${t.id}" ${t.id === tid ? 'selected' : ''}>[${esc(t.sido)}] ${esc(t.name)}</option>`).join('')}${TRAD.map(r => `<option value="${r.id}" ${r.id === tid ? 'selected' : ''}>[${esc(r.sido)} ${esc(r.sgg)}] ${esc(r.name)} (No.${r.no})</option>`).join('')}</select>
+      <label>사찰 (큐레이션 ${CURATED_COUNT}곳 · 전통사찰 ${traditionalCount()}곳)</label><select name="tid">${extraOpt}${TEMPLES.map(t => `<option value="${t.id}" ${t.id === tid ? 'selected' : ''}>[${esc(t.sido)}] ${esc(t.name)}</option>`).join('')}${TRAD.map(r => `<option value="${r.id}" ${r.id === tid ? 'selected' : ''}>[${esc(r.sido)} ${esc(r.sgg)}] ${esc(r.name)} (No.${r.no})</option>`).join('')}</select>
       <label>날짜</label><input type="date" name="date" value="${today()}" required>
       ${choiceGroup('weather', '날씨', ['☀️ 맑음', '⛅ 구름', '🌧 비', '❄️ 눈', '🌫 안개'], '☀️ 맑음')}
       <label>오늘의 다짐·메모</label><textarea name="note" placeholder="걸으며 떠오른 생각, 오늘의 다짐을 적어 보세요" maxlength="1000"></textarea>
@@ -2223,7 +2235,7 @@
     if (r === 'season-report') return '계절 단풍 사찰 리포트';
     if (r === 'plus') return '절로가 플러스';
     if (r === 'store') return '콘텐츠 상점';
-    if (r === 'explore' && a === 'all') return '전통사찰 991곳 전체 검색';
+    if (r === 'explore' && a === 'all') return `${traditionalLabel()} 전체 검색`;
     if (r === 'board' && (a === 'write' || b === 'edit')) return '회원 게시판 글쓰기';
     return '';
   }
@@ -2353,7 +2365,7 @@
    * 항목은 새 기능이 아니라 이미 있는 주소(#/…)만 가리킨다. 누르면 해시가 바뀌고,
    * hashchange 가 시트를 닫은 뒤 그 화면을 그린다(따로 닫기 코드를 두지 않는다). */
   const MENU_ITEMS = [
-    { href: '#/explore', icon: 'compass', title: '사찰 탐색', desc: '순위·테마·지역 · 전통사찰 991곳' },
+    { href: '#/explore', icon: 'compass', title: '사찰 탐색', desc: '순위·테마·지역 · ' + traditionalLabel() },
     { href: '#/map', icon: 'map', title: '주변 지도', desc: '지도에서 가까운 사찰 찾기' },
     { href: '#/fengshui', icon: 'wind', title: '풍수 명당', desc: '명당 사찰 풍수 대백과' },
     { href: '#/missions', icon: 'stamp', title: '순례', desc: '도장·염주·등급과 미션' },
