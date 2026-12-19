@@ -14,6 +14,7 @@ import { generateCounsel, generateDocentDialogue, generateNotebookReport, parseP
 import { createD1Adapter, ensureSchema } from './db.js';
 import { Store } from './store.js';
 import { parseCallback, verifySignature, fetchAdMobKey } from './ssv.js';
+import { consumeAiQuota, AI_AUTH_REQUIRED } from '../server/ai-guard.js';
 
 const AD_DAILY_LIMIT = 2;
 const AD_UNLOCK_HOURS = 24;
@@ -112,6 +113,8 @@ export async function handleApi(request, env, ctx, url) {
   const auth = request.headers.get('Authorization') || '';
   let memberUid = '';
   let uid = '';
+  let tokenUid = '';
+  const publicAiConfig = method === 'GET' && path === '/api/ai/config';
   if (auth.startsWith('Bearer ')) {
     const tok = auth.slice(7).trim();
     uid = identity.verify(secret, tok) || '';
@@ -119,13 +122,19 @@ export async function handleApi(request, env, ctx, url) {
       memberUid = await accounts.uidForToken(tok);
       uid = memberUid;
     }
-    if (!uid && path.startsWith('/api/') && !TOKEN_OPEN_PATHS.has(path) && !path.startsWith('/api/ai/')) {
+    if (!uid && path.startsWith('/api/') && !TOKEN_OPEN_PATHS.has(path) && !publicAiConfig) {
+      // /api/ai/* 는 예외 없이 토큰이 있어야 한다 (시나리오 A — 무인증 401)
+      if (path.startsWith('/api/ai/')) return json(AI_AUTH_REQUIRED, 401);
       return json({ error: 'invalid_token' }, 401);
     }
+    tokenUid = uid || '';
   } else {
     const legacy = (request.headers.get('X-MJ-UID') || '').trim();
     uid = legacy.length >= 3 && legacy.length <= 128 ? legacy : '';
   }
+
+  // /api/ai/* (설정 조회 제외)는 세션 토큰 필수 — 레거시 X-MJ-UID 만으로는 열리지 않는다
+  if (path.startsWith('/api/ai/') && !publicAiConfig && !tokenUid) return json(AI_AUTH_REQUIRED, 401);
 
   await store.hydrate(uid);
 
@@ -261,10 +270,21 @@ export async function handleApi(request, env, ctx, url) {
     return send(await board.removeComment(id, memberUid));
   }
 
+  // /api/ai/* 일일 한도 게이트 — 무료 3회 · 플러스 30회 (초과 시 429 ai_daily_limit)
+  const aiGate = () => {
+    const t = now();
+    const q = consumeAiQuota(store, tokenUid, kstDay(t), t);
+    if (!q.allowed) return json(q.body, 429);
+    return null;
+  };
+
   // ── AI 상담 ──
+  // GET /api/ai/config 는 공개 — 내부 설정 필드(keyEnv·paidKeyActive·lastCall·thinkingLevel 등)는 빼고 내려준다
   if (path === '/api/ai/config' && method === 'GET') return json(getAiConfig(env));
 
   if (path === '/api/ai/counsel' && method === 'POST') {
+    const blocked = aiGate();
+    if (blocked) return blocked;
     try {
       const body = await readJson(request);
       const result = await generateCounsel(env, {
@@ -282,6 +302,8 @@ export async function handleApi(request, env, ctx, url) {
   }
 
   if (path === '/api/ai/docent' && method === 'POST') {
+    const blocked = aiGate();
+    if (blocked) return blocked;
     try {
       const body = await readJson(request);
       const result = await generateDocentDialogue(env, { templeId: body.templeId, storyId: body.storyId });
@@ -295,6 +317,8 @@ export async function handleApi(request, env, ctx, url) {
     try {
       const body = await readJson(request);
       if (!body.consent) return json({ ok: false, error: 'consent_required', message: '분석 동의가 필요합니다.' }, 400);
+      const blocked = aiGate();
+      if (blocked) return blocked;
       const result = await generateNotebookReport(env, { counsel: body.counsel, journal: body.journal, visits: body.visits });
       return json(result);
     } catch (err) {
@@ -303,6 +327,8 @@ export async function handleApi(request, env, ctx, url) {
   }
 
   if (path === '/api/ai/plan-intent' && method === 'POST') {
+    const blocked = aiGate();
+    if (blocked) return blocked;
     try {
       const body = await readJson(request);
       const result = await parsePlanIntent(env, { text: body.text });

@@ -8,13 +8,17 @@
 //   · 읽기(getPlus·getPacks·getAdLog)는 화면 코드와 같게 '동기' — hydrate(uid) 를 먼저 await 한다.
 //   · 쓰기는 메모리에 반영한 뒤 D1 에 비동기로 흘려보낸다 (ctx.waitUntil).
 
+const AI_FREE_DAILY_LIMIT = 3;
+const AI_PLUS_DAILY_LIMIT = 30;
+
 const blank = (uid, t) => ({
   uid,
   createdAt: t,
   plus: { plan: null, expiresAt: 0, willRenew: false, trial: false, updatedAt: t },
   packs: [],
   adLog: {},
-  adUnlocks: {}
+  adUnlocks: {},
+  aiLog: {}
 });
 
 export class Store {
@@ -104,6 +108,27 @@ export class Store {
     return until;
   }
 
+  // /api/ai/* 일일 호출 수 (KST 날짜 키)
+  getAiLog(uid, day) {
+    const u = this.user(uid);
+    return (u.aiLog && u.aiLog[day]) || 0;
+  }
+
+  incAiLog(uid, day) {
+    const u = this.user(uid);
+    if (!u.aiLog) u.aiLog = {};
+    u.aiLog[day] = (u.aiLog[day] || 0) + 1;
+    this.flush(uid);
+    return u.aiLog[day];
+  }
+
+  // 플러스 만료 확인과 연동한 오늘의 AI 호출 한도 — 유효한 플러스면 30회, 아니면 3회
+  aiDailyLimit(uid, nowMs = this.now()) {
+    const p = this.getPlus(uid);
+    const active = !!(p && p.expiresAt && p.expiresAt > nowMs);
+    return active ? AI_PLUS_DAILY_LIMIT : AI_FREE_DAILY_LIMIT;
+  }
+
   // 광고 SSV 거래 1건 기록 — 이미 있으면 false (중복 지급 방지)
   async recordSsvTransaction(txId, uid, storyId, nowMs = this.now()) {
     const r = await this.env.DB
@@ -127,3 +152,5 @@ export class Store {
     return fn(this);
   }
 }
+
+export { AI_FREE_DAILY_LIMIT, AI_PLUS_DAILY_LIMIT };

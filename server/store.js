@@ -1,5 +1,8 @@
 'use strict';
 
+const AI_FREE_DAILY_LIMIT = 3;
+const AI_PLUS_DAILY_LIMIT = 30;
+
 let DatabaseSync = null;
 try {
   ({ DatabaseSync } = require('node:sqlite'));
@@ -40,7 +43,8 @@ class Store {
         plus: { plan: null, expiresAt: 0, willRenew: false, trial: false, updatedAt: nowMs },
         packs: [],
         adLog: {},
-        adUnlocks: {}
+        adUnlocks: {},
+        aiLog: {}
       });
     }
     return this.users.get(uid);
@@ -87,6 +91,26 @@ class Store {
     return until;
   }
 
+  // /api/ai/* 일일 호출 수 (KST 날짜 키)
+  getAiLog(uid, day) {
+    const u = this.user(uid);
+    return (u.aiLog && u.aiLog[day]) || 0;
+  }
+
+  incAiLog(uid, day) {
+    const u = this.user(uid);
+    if (!u.aiLog) u.aiLog = {};
+    u.aiLog[day] = (u.aiLog[day] || 0) + 1;
+    return u.aiLog[day];
+  }
+
+  // 플러스 만료 확인과 연동한 오늘의 AI 호출 한도 — 유효한 플러스면 30회, 아니면 3회
+  aiDailyLimit(uid, nowMs = Date.now()) {
+    const p = this.getPlus(uid);
+    const active = !!(p && p.expiresAt && p.expiresAt > nowMs);
+    return active ? AI_PLUS_DAILY_LIMIT : AI_FREE_DAILY_LIMIT;
+  }
+
   recordSsvTransaction(txId, uid, storyId, nowMs = Date.now()) {
     if (this.ssvTransactions.has(txId)) return false;
     this.ssvTransactions.set(txId, { uid, storyId, at: nowMs });
@@ -112,4 +136,4 @@ function createStore(dbPath) {
   return new Store(dbPath);
 }
 
-module.exports = { Store, createStore };
+module.exports = { Store, createStore, AI_FREE_DAILY_LIMIT, AI_PLUS_DAILY_LIMIT };

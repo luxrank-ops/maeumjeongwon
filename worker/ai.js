@@ -44,6 +44,7 @@ export function aiSettings(env) {
   };
 }
 
+// 공개 설정 — 내부 키 이름·활성 여부·마지막 호출·사고 수준 같은 운용 정보는 노출하지 않는다.
 export function getAiConfig(env) {
   const s = aiSettings(env);
   return {
@@ -51,14 +52,8 @@ export function getAiConfig(env) {
     tier: s.tier,
     model: s.pro,
     fallbackModel: s.flash,
-    thinkingLevel: s.thinkingLevel,
     sdk: '@google/genai',
     status: 'active',
-    mode: s.key ? 'gemini' : 'curated',
-    keyConfigured: Boolean(s.key),
-    keyEnv: 'GEMINI_API_KEY',
-    paidKeyActive: Boolean(s.key),
-    lastCall,
     capabilities: [
       'MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API',
       'mindful_counsel',
