@@ -101,21 +101,21 @@
     '.coupang-home .cq-theme{display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:8px 6px;',
     'border-radius:10px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.6);color:inherit;text-decoration:none;',
     'font-size:.76rem;font-weight:600;line-height:1.3;text-align:center;word-break:keep-all}',
-    /* 겨울 사찰 나들이 준비물 2종 카드 — 좁은 화면 1열, 넓은 화면 2열 */
-    '.coupang-home .cq-winter{margin:10px 0 12px;padding:10px 10px 6px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.55)}',
+    /* 겨울 사찰 나들이 준비물 2종 카드 — 좁은 화면 1열, 넓은 화면 2열(밝은·어두운 테마 토큰 사용) */
+    '.coupang-home .cq-winter{margin:10px 0 12px;padding:10px 10px 6px;border-radius:10px;border:1px solid var(--border-1,rgba(0,0,0,.1));background:var(--surface-sunken,rgba(0,0,0,.04))}',
     '.coupang-home .cq-winter-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}',
-    '.coupang-home .cq-winter-head h3{margin:0;font-size:.86rem}',
-    '.coupang-home .cq-winter-head span{font-size:.7rem;font-weight:600;color:var(--muted,#6b6b6b)}',
+    '.coupang-home .cq-winter-head h3{margin:0;font-size:.86rem;color:var(--text-1,#1a1a1a)}',
+    '.coupang-home .cq-winter-head span{font-size:.7rem;font-weight:600;color:var(--text-3,#6b6b6b)}',
     '.coupang-home .cq-winter-list{display:grid;grid-template-columns:1fr;gap:8px}',
     '@media(min-width:560px){.coupang-home .cq-winter-list{grid-template-columns:repeat(2,minmax(0,1fr))}}',
-    '.coupang-home .cq-prod{display:block;padding:10px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.7);color:inherit;text-decoration:none;word-break:keep-all}',
+    '.coupang-home .cq-prod{display:block;padding:10px 11px;border-radius:10px;border:1px solid var(--border-1,rgba(0,0,0,.12));background:var(--surface-2,#fff);color:var(--text-1,#1a1a1a);text-decoration:none;word-break:keep-all}',
     '.coupang-home .cq-prod:active{transform:scale(.99)}',
-    '.coupang-home .cq-prod-badge{display:inline-block;margin-bottom:4px;font-size:.7rem;font-weight:700}',
-    '.coupang-home .cq-prod-name{display:block;font-size:.8rem;font-weight:700;line-height:1.35}',
-    '.coupang-home .cq-prod-meta{display:block;margin-top:4px;font-size:.76rem;font-weight:700;color:var(--muted,#6b6b6b)}',
-    '.coupang-home .cq-prod-meta b{color:#9a3412;font-weight:800}',
-    '.coupang-home .cq-prod-desc{display:block;margin-top:4px;font-size:.72rem;line-height:1.45;color:var(--muted,#6b6b6b)}',
-    '.coupang-home .cq-winter-foot{margin:8px 0 4px;font-size:.7rem;line-height:1.45;color:var(--muted,#6b6b6b)}'
+    '.coupang-home .cq-prod-badge{display:inline-block;margin-bottom:4px;font-size:.7rem;font-weight:700;color:var(--text-2,#4b5563)}',
+    '.coupang-home .cq-prod-name{display:block;font-size:.8rem;font-weight:700;line-height:1.35;color:var(--text-1,#1a1a1a)}',
+    '.coupang-home .cq-prod-meta{display:block;margin-top:4px;font-size:.76rem;font-weight:700;color:var(--text-3,#6b6b6b)}',
+    '.coupang-home .cq-prod-meta b{color:var(--clay,#9a3412);font-weight:800}',
+    '.coupang-home .cq-prod-desc{display:block;margin-top:4px;font-size:.72rem;line-height:1.45;color:var(--text-2,#4b5563)}',
+    '.coupang-home .cq-winter-foot{margin:8px 0 4px;font-size:.7rem;line-height:1.45;color:var(--text-3,#6b6b6b)}'
   ].join('');
 
   function ensureStyle() {
@@ -176,6 +176,8 @@
       + '<p class="sub">사찰 산책과 마음공부에 곁들이기 좋은 물건을 쿠팡에서 찾아볼 수 있어요.</p>'
       + '<div class="cq-themes">' + chips + '</div>'
       + winterHtml()
+      /* 상품 카드 바로 아래에도 대가성 문구를 둔다 — 검색 위젯이 느려도 카드와 문구가 함께 보이게 */
+      + noteHtml()
       + '<iframe class="cq-widget" title="쿠팡 상품 검색" loading="lazy" referrerpolicy="unsafe-url"'
       + ' src="' + esc(widgetUrl()) + '"></iframe>'
       + noteHtml()
