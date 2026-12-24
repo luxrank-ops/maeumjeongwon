@@ -11,7 +11,7 @@ const PRECACHE_URLS = [
   '/js/data-temples.js?v=20261220cnt1',
   '/js/config.js?v=20261009analytics',
   '/js/analytics.js?v=20261009analytics',
-  '/js/coupang-partners.js?v=20261224winter1',
+  '/js/coupang-partners.js?v=20261224winter2',
   '/js/app.js?v=20261220cnt1',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
