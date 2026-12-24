@@ -34,6 +34,26 @@
     { key: 'hike', emoji: '🥾', label: '산책용 등산화·방석', keywords: '등산화 트레킹화 방석' }
   ];
 
+  /* 겨울 사찰 나들이 준비물 2종 — 쿠팡 파트너스 딥링크(AFFSDP)로 연결한다.
+   * 상품명·가격·배송은 2026-12-23~24 확인 시점 기준(쿠팡에서 달라질 수 있음).
+   * 배송 표기가 확인되지 않은 상품은 임의로 배송 문구를 쓰지 않는다. */
+  var WINTER_PICKS = [
+    {
+      key: 'tumbler', emoji: '☕', label: '등산 보온병',
+      name: '써모스 등산용 시즌2 보온병 FFX-501K',
+      price: '40,300원', ship: '로켓배송', checked: '12/24 확인',
+      desc: '사찰 나들이·산행용 써모스 보온병(모델 FFX-501K)',
+      url: 'https://link.coupang.com/re/AFFSDP?lptag=AF8608843&subid=maeumjeongwon-winter-tumbler&pageKey=5200089413&itemId=7246402398&vendorItemId=95462061090'
+    },
+    {
+      key: 'blanket', emoji: '🧣', label: '온열 숄 담요',
+      name: 'USB 발열 숄 온열담요 망토형 지퍼형 어깨 등 보온 입는 전기담요 8구역 발열 3단 온도조절 KC인증, 미색, 150×80cm',
+      price: '39,800원', ship: '배송 조건은 상품 페이지 확인', checked: '12/23 확인',
+      desc: 'KC인증 8구역·3단 온도조절 USB 온열 숄 — 겨울 법당·명상 때 체온 유지',
+      url: 'https://link.coupang.com/re/AFFSDP?lptag=AF8608843&subid=maeumjeongwon-winter-blanket&pageKey=9699111886&itemId=29013145653&vendorItemId=96186088746'
+    }
+  ];
+
   var override = (window.MJ_CONFIG && window.MJ_CONFIG.coupang) || null;
   var CFG = {};
   for (var k in CONFIG) CFG[k] = CONFIG[k];
@@ -80,7 +100,22 @@
     '.coupang-home .cq-widget{height:110px;margin:0 0 8px}',
     '.coupang-home .cq-theme{display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:8px 6px;',
     'border-radius:10px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.6);color:inherit;text-decoration:none;',
-    'font-size:.76rem;font-weight:600;line-height:1.3;text-align:center;word-break:keep-all}'
+    'font-size:.76rem;font-weight:600;line-height:1.3;text-align:center;word-break:keep-all}',
+    /* 겨울 사찰 나들이 준비물 2종 카드 — 좁은 화면 1열, 넓은 화면 2열 */
+    '.coupang-home .cq-winter{margin:10px 0 12px;padding:10px 10px 6px;border-radius:10px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.55)}',
+    '.coupang-home .cq-winter-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}',
+    '.coupang-home .cq-winter-head h3{margin:0;font-size:.86rem}',
+    '.coupang-home .cq-winter-head span{font-size:.7rem;font-weight:600;color:var(--muted,#6b6b6b)}',
+    '.coupang-home .cq-winter-list{display:grid;grid-template-columns:1fr;gap:8px}',
+    '@media(min-width:560px){.coupang-home .cq-winter-list{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+    '.coupang-home .cq-prod{display:block;padding:10px 11px;border-radius:10px;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.7);color:inherit;text-decoration:none;word-break:keep-all}',
+    '.coupang-home .cq-prod:active{transform:scale(.99)}',
+    '.coupang-home .cq-prod-badge{display:inline-block;margin-bottom:4px;font-size:.7rem;font-weight:700}',
+    '.coupang-home .cq-prod-name{display:block;font-size:.8rem;font-weight:700;line-height:1.35}',
+    '.coupang-home .cq-prod-meta{display:block;margin-top:4px;font-size:.76rem;font-weight:700;color:var(--muted,#6b6b6b)}',
+    '.coupang-home .cq-prod-meta b{color:#9a3412;font-weight:800}',
+    '.coupang-home .cq-prod-desc{display:block;margin-top:4px;font-size:.72rem;line-height:1.45;color:var(--muted,#6b6b6b)}',
+    '.coupang-home .cq-winter-foot{margin:8px 0 4px;font-size:.7rem;line-height:1.45;color:var(--muted,#6b6b6b)}'
   ].join('');
 
   function ensureStyle() {
@@ -105,6 +140,23 @@
       + '</section>';
   }
 
+  /* 겨울 사찰 나들이 준비물 2종 카드. 대가성 문구는 이 블록을 감싸는 섹션의 noteHtml() 이 항상 함께 보여 준다. */
+  function winterHtml() {
+    var cards = WINTER_PICKS.map(function (p) {
+      return '<a class="cq-prod" data-cq="winter" data-key="' + esc(p.key) + '"'
+        + ' href="' + esc(p.url) + '" target="_blank" rel="sponsored noopener">'
+        + '<span class="cq-prod-badge" aria-hidden="true">' + p.emoji + ' ' + esc(p.label) + '</span>'
+        + '<strong class="cq-prod-name">' + esc(p.name) + '</strong>'
+        + '<span class="cq-prod-meta"><b>' + esc(p.price) + '</b> · ' + esc(p.ship) + ' · ' + esc(p.checked) + '</span>'
+        + '<span class="cq-prod-desc">' + esc(p.desc) + '</span></a>';
+    }).join('');
+    return '<div class="cq-winter" aria-label="겨울 사찰 나들이 준비물">'
+      + '<div class="cq-winter-head"><h3>❄️ 겨울 사찰 나들이</h3><span>상품명·가격은 확인 시점 기준</span></div>'
+      + '<div class="cq-winter-list">' + cards + '</div>'
+      + '<p class="cq-winter-foot">가격·배송·재고는 12/23~24 확인 시점 기준이며 쿠팡에서 달라질 수 있어요. 최종 배송 조건은 상품 페이지에서 확인하세요.</p>'
+      + '</div>';
+  }
+
   /* 홈 화면(#/) 블록 — 마음 가기 좋은 곳 추천 레일·빠른 실행·바로가기·도구 아래 '사찰 나들이 · 마음챙김 준비물'.
    * 2026-11-14 사용자 요청으로 사찰 추천 레일 아래에서 상단으로 올렸다(아래에 두니 못 찾음).
    * 2026-11-18 업데이트: 제휴 블록은 추천 레일 뒤에 두고, 마음 체크인은 이 블록 뒤의 보조 기능으로 둔다.
@@ -123,6 +175,7 @@
       + '<h2 id="cqHomeTitle">마음챙김 준비물</h2></div><span class="tag">쿠팡</span></div>'
       + '<p class="sub">사찰 산책과 마음공부에 곁들이기 좋은 물건을 쿠팡에서 찾아볼 수 있어요.</p>'
       + '<div class="cq-themes">' + chips + '</div>'
+      + winterHtml()
       + '<iframe class="cq-widget" title="쿠팡 상품 검색" loading="lazy" referrerpolicy="unsafe-url"'
       + ' src="' + esc(widgetUrl()) + '"></iframe>'
       + noteHtml()
@@ -147,6 +200,8 @@
     config: CFG,
     disclosure: DISCLOSURE,
     themes: HOME_THEMES,
+    winterPicks: WINTER_PICKS,
+    winterHtml: winterHtml,
     searchUrl: searchUrl,
     homeHtml: homeHtml,
     mountAll: mountAll,
